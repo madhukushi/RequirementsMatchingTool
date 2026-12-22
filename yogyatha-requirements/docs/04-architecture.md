@@ -1,0 +1,159 @@
+# 04 Architecture
+
+## 1. Stack
+
+| Layer          | Choice                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Shell          | Electron (latest stable), Windows 10 and 11 first                                                                 |
+| UI             | React 18, TypeScript (strict), Vite, CSS variables from the design tokens                                         |
+| State          | Zustand (UI state), TanStack Query (data loading and caching)                                                     |
+| Forms          | React Hook Form with Zod schemas generated from `FormDefinition`                                                  |
+| Lists          | TanStack Table with virtual scrolling                                                                             |
+| Local storage  | SQLite using `better-sqlite3` (cache, offline queue, file index)                                                  |
+| Shared storage | Google Sheets API and Google Drive API (first adapter)                                                            |
+| Auth           | OAuth 2.0 for desktop with PKCE, system browser, refresh token in `safeStorage`                                   |
+| File reading   | `pdfjs-dist` (PDF), `mammoth` (DOCX), `exceljs` (XLSX), a PPTX reader (unzip and parse XML), plain read (MD, TXT) |
+| Search         | SQLite FTS5 for keywords; optional embeddings later                                                               |
+| AI             | A provider interface (`AiProvider`). Default adapter calls the Claude API from the main process.                  |
+| Tests          | Vitest, React Testing Library, Playwright for Electron                                                            |
+| Packaging      | `electron-builder`, Windows NSIS installer                                                                        |
+
+Do not add libraries outside this list without asking.
+
+## 2. Folder structure
+
+```
+yogyatha-requirements/
+  .github/copilot-instructions.md
+  docs/                       (these files)
+  src/
+    main/                     Electron main process (trusted code)
+      index.ts                window, menu, app start
+      ipc/                    typed handlers, one file per area
+      storage/
+        StorageAdapter.ts     the interface
+        GoogleSheetsAdapter.ts
+        LocalCache.ts         SQLite cache and offline queue
+        SyncEngine.ts         push, pull, conflicts
+      auth/                   OAuth, token storage
+      files/
+        Indexer.ts            watches folders, extracts text
+        extractors/           pdf.ts, docx.ts, xlsx.ts, pptx.ts, md.ts
+        FileIndex.ts          SQLite FTS5
+      ai/
+        AiProvider.ts         the interface
+        ClaudeProvider.ts
+        AskService.ts         builds answers with sources
+        MatchService.ts       requirement to property matching
+    services/                 business rules behind the IPC handlers (roles, drafts, Waiting on, publish, purge)
+      RequirementsService.ts  CallNotesService.ts  ListsService.ts  FormsService.ts  SessionService.ts
+      seed.ts                 demo-mode sample data
+    backend.ts                builds cache, adapter, sync engine and services at start-up
+    preload/
+      index.ts                the only bridge, exposes typed `window.api`
+    renderer/                 React app (untrusted code)
+      App.tsx
+      routes.tsx
+      components/             Button, Field, Toggle, PartyTag, FileTag, Dialog, ...
+      screens/
+        requirements/         list, form, notes, photos
+        workflow/
+        matches/
+        ask-ai/
+        files-sync/
+        admin/                form-fields, dropdown-lists
+      forms/                  FormRenderer, field components per input type
+      styles/                 tokens.ts, tokens.css, global.css
+      strings.ts
+    shared/                   used by both sides
+      types.ts
+      schemas.ts              Zod schemas
+      defaultForms.ts
+      sampleData.ts
+  tests/
+    unit/  e2e/
+```
+
+## 3. Process boundaries
+
+- The **renderer** draws the UI. It has no Node access and holds no secrets.
+- The **preload** exposes a small typed API (`window.api.requirements.list(...)`, `window.api.forms.publish(...)`). Every call is validated with Zod in the main process.
+- The **main** process owns storage, sync, files, AI and secrets.
+- Long work (file indexing, large imports, matching) runs in a worker thread (`worker_threads`) so the window never freezes.
+
+## 4. Storage
+
+### StorageAdapter
+
+```ts
+export interface StorageAdapter {
+  readonly kind: 'googleSheet' | 'googleDrive' | 'oneDrive';
+  connect(): Promise<void>;
+  health(): Promise<{ ok: boolean; message?: string }>;
+
+  list<T extends BaseRecord>(table: TableName, opts?: { since?: string }): Promise<T[]>;
+  get<T extends BaseRecord>(table: TableName, id: string): Promise<T | null>;
+  create<T extends BaseRecord>(table: TableName, row: Omit<T, 'version'>): Promise<T>;
+  update<T extends BaseRecord>(table: TableName, row: T): Promise<T>; // throws ConflictError
+  softDelete(table: TableName, id: string, by: string): Promise<void>;
+  restore(table: TableName, id: string): Promise<void>;
+
+  putFile(path: string, data: Buffer, mime: string): Promise<{ fileId: string }>;
+  getFile(fileId: string): Promise<Buffer>;
+  deleteFile(fileId: string): Promise<void>;
+}
+```
+
+`update` compares `version`. If the stored version is higher than the one sent, throw `ConflictError` with the stored row. The caller shows the conflict dialog.
+
+### Google Sheets adapter details
+
+- One spreadsheet, one tab per table (names in `docs/03-data-model.md`). Row 1 is the header. Do not rely on column order: read the header and map by name.
+- Use batch reads and writes (`values.batchGet`, `values.batchUpdate`). Respect the API quota: no more than one read per table every 30 seconds.
+- Find rows by `id` using a cached index (`id` to row number). Rebuild the index on every full pull. Write rows by looking up the current row number again just before writing.
+- Updating a row: read it, compare `version`, write version + 1. Use a short retry (three tries, growing wait) when the API says the quota is exceeded.
+- Photos go to Google Drive in `Yogyatha/Photos/<record number>/`. Keep a small thumbnail beside the original.
+- JSON columns (`data`, `published`, `draft`, `meta`) are stored as text.
+
+### Local cache and offline queue
+
+- SQLite mirrors every table. The UI always reads from SQLite, so screens open fast and work offline.
+- Every create, update and delete first writes to SQLite and to an `outbox` table (`id`, `table`, `op`, `payload`, `attempts`, `createdAt`).
+- `SyncEngine` runs every 30 seconds and when the user presses Sync now or Save changes: push the outbox in order, then pull rows changed since the last sync (`updatedAt` greater than the stored cursor).
+- Status in the title bar: `Shared database up to date`, `Syncing...`, `Offline, 3 changes waiting`, `Sync problem, tap for details`.
+- `Save` writes only to the SQLite `drafts` table (not the outbox), with the version the draft began on. `Save changes` writes the record and adds it to the outbox, then deletes the draft. A draft whose base version differs from the record's version is stale: warn before `Save changes`.
+- Edits to a record whose last queued change has not been pushed are merged into that outbox entry, which keeps the first base version.
+- If a sync is requested while one is running, one more pass runs straight after, so an edit made mid-sync is not left waiting for the next 30-second run.
+- Demo mode (until the Google adapter in phase 10) uses `MemoryAdapter`, saved to `demo-shared-database.json` beside the cache. A release build (`YOGYATHA_RELEASE=1`) leaves the sample data out.
+
+### Conflicts
+
+When a push fails with `ConflictError`, open a dialog that shows both versions side by side, field by field, with three choices: Keep mine, Use theirs, Merge (pick per field). Never overwrite silently.
+
+## 5. Authentication and roles
+
+- Sign in with Google (the company account) using OAuth in the system browser. Store the refresh token with Electron `safeStorage`.
+- The `Users` tab decides the role by email address. Unknown emails get no access.
+- The renderer asks `window.api.session.current()` for `{ user, role }` and hides admin screens for staff. The main process enforces the role on every admin call. Do not rely on hidden buttons for security.
+
+## 6. Security checklist
+
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` for the renderer.
+- Content Security Policy: no remote scripts, no `eval`. Images only from `app://`, `data:` and the Drive thumbnail host.
+- Open external links (map links) only after checking they start with `https://`, and open them in the default browser with `shell.openExternal`.
+- Validate and limit file names and sizes before upload (images only for photos, 10 MB each).
+- Never log phone numbers, tokens or the AI key.
+- Auto-update only from the project's own signed release feed (later phase).
+
+## 7. Performance rules
+
+- Virtualise any list longer than 50 rows.
+- Debounce search and auto-match typing by 150 ms and answer from SQLite, never from the network.
+- Load photo thumbnails lazily.
+- Index files in a worker with low priority and a pause button.
+
+## 8. Logging and errors
+
+- One log file per day in the app data folder, 14 days kept. No personal data.
+- Show friendly messages. Keep technical details behind a "Show details" link in the error dialog.
+- Every IPC handler returns `{ ok: true, data }` or `{ ok: false, code, message }`.

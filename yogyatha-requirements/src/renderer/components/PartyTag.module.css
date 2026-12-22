@@ -1,0 +1,18 @@
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-tag);
+  white-space: nowrap;
+}
+.buyer {
+  background: var(--color-buyer-soft);
+  color: var(--color-buyer);
+}
+.seller {
+  background: var(--color-seller-soft);
+  color: var(--color-seller);
+}
+.builder {
+  background: var(--color-builder-soft);
+  color: var(--color-builder);
+}

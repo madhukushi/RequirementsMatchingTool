@@ -1,0 +1,92 @@
+import { z } from 'zod';
+import { partySchema, formDefinitionSchema } from '../../shared/schemas';
+import { channels } from '../../shared/channels';
+import { addNoteSchema, updateNoteSchema } from '../services/CallNotesService';
+import {
+  requirementQuerySchema,
+  saveChangesSchemaForIpc,
+  saveDraftSchema,
+} from '../services/RequirementsService';
+import type { Services } from '../services';
+import type { SessionService } from '../services/SessionService';
+import type { SyncEngine } from '../storage/SyncEngine';
+import { handle } from './handle';
+
+const id = z.string().min(1);
+const none = z.undefined();
+
+interface Deps {
+  services: Services;
+  session: SessionService;
+  engine: SyncEngine;
+}
+
+/** All handlers except app info. One call per area keeps each file small. */
+export function registerHandlers({ services, session, engine }: Deps): void {
+  const c = channels;
+
+  handle(c.session.current, none, () => session.current());
+  handle(c.session.users, none, () => session.users());
+  handle(c.session.switchDemoUser, id, (userId) => session.switchDemoUser(userId));
+
+  const r = services.requirements;
+  handle(c.requirements.list, requirementQuerySchema, (q) => r.list(q));
+  handle(c.requirements.get, id, (x) => r.get(x));
+  handle(c.requirements.drafts, none, () => r.drafts());
+  handle(c.requirements.saveDraft, saveDraftSchema, (x) => r.saveDraft(x));
+  handle(c.requirements.discardDraft, id, (x) => (r.discardDraft(x), null));
+  handle(c.requirements.saveChanges, saveChangesSchemaForIpc, (x) => r.saveChanges(x));
+  handle(c.requirements.softDelete, id, (x) => (r.softDelete(x), null));
+  handle(c.requirements.restore, id, (x) => r.restore(x));
+  handle(c.requirements.listDeleted, none, () => r.listDeleted());
+  handle(c.requirements.purgeExpired, none, () => r.purgeExpired());
+
+  const n = services.callNotes;
+  handle(c.callNotes.list, id, (x) => n.list(x));
+  handle(c.callNotes.add, addNoteSchema, (x) => n.add(x));
+  handle(c.callNotes.update, updateNoteSchema, (x) => n.update(x));
+  handle(c.callNotes.remove, id, (x) => (n.remove(x), null));
+
+  const l = services.lists;
+  handle(c.lists.all, none, () => l.all());
+  handle(c.lists.options, id, (x) => l.options(x));
+  handle(
+    c.lists.suggest,
+    z.object({ listKey: id, text: z.string().max(200), limit: z.number().int().min(1).max(20).optional() }),
+    (x) => l.suggest(x.listKey, x.text, x.limit),
+  );
+
+  const f = services.forms;
+  handle(c.forms.get, partySchema, (p) => f.get(p));
+  handle(c.forms.getAdmin, partySchema, (p) => f.getAdmin(p));
+  handle(c.forms.saveDraft, z.object({ party: partySchema, definition: formDefinitionSchema }), (x) =>
+    f.saveDraft(x.party, x.definition),
+  );
+  handle(c.forms.discardDraft, partySchema, (p) => f.discardDraft(p));
+  handle(c.forms.publish, partySchema, (p) => f.publish(p));
+
+  handle(c.sync.status, none, () => engine.status());
+  handle(c.sync.syncNow, none, () => {
+    session.requireUser();
+    return engine.syncNow();
+  });
+  handle(c.sync.conflicts, none, () => {
+    session.requireUser();
+    return engine.conflicts();
+  });
+  handle(
+    c.sync.resolve,
+    z.object({
+      seq: z.number().int(),
+      resolution: z.discriminatedUnion('choice', [
+        z.object({ choice: z.literal('mine') }),
+        z.object({ choice: z.literal('theirs') }),
+        z.object({ choice: z.literal('merge'), merged: z.record(z.string(), z.unknown()) }),
+      ]),
+    }),
+    (x) => {
+      session.requireUser();
+      return engine.resolveConflict(x.seq, x.resolution);
+    },
+  );
+}

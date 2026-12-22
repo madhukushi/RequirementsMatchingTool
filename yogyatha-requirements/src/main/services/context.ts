@@ -1,0 +1,22 @@
+import type { LocalCache } from '../storage/LocalCache';
+import type { StorageAdapter } from '../storage/StorageAdapter';
+import type { SyncEngine } from '../storage/SyncEngine';
+import type { SessionService } from './SessionService';
+
+/** What every service needs. Built once at start-up (main/backend.ts) and in tests. */
+export interface ServiceContext {
+  cache: LocalCache;
+  engine: SyncEngine;
+  adapter: StorageAdapter;
+  session: SessionService;
+  clock: () => Date;
+  newId: () => string;
+  computerId: string;
+}
+
+export const nowIso = (ctx: ServiceContext): string => ctx.clock().toISOString();
+
+/** Starts a sync without waiting for it. The edit is already safe in the local cache and the outbox. */
+export function syncSoon(ctx: ServiceContext): void {
+  void ctx.engine.syncNow();
+}

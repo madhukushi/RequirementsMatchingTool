@@ -1,0 +1,58 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { Api } from '../shared/ipc';
+import { channels as c } from '../shared/channels';
+
+const call = (channel: string, arg?: unknown) => ipcRenderer.invoke(channel, arg);
+
+// The only bridge between the renderer and the main process. Every call is validated again in the main process.
+const api: Api = {
+  app: { info: () => call(c.appInfo) },
+  session: {
+    current: () => call(c.session.current),
+    users: () => call(c.session.users),
+    switchDemoUser: (userId) => call(c.session.switchDemoUser, userId),
+  },
+  requirements: {
+    list: (query) => call(c.requirements.list, query),
+    get: (id) => call(c.requirements.get, id),
+    drafts: () => call(c.requirements.drafts),
+    saveDraft: (input) => call(c.requirements.saveDraft, input),
+    discardDraft: (id) => call(c.requirements.discardDraft, id),
+    saveChanges: (input) => call(c.requirements.saveChanges, input),
+    softDelete: (id) => call(c.requirements.softDelete, id),
+    restore: (id) => call(c.requirements.restore, id),
+    listDeleted: () => call(c.requirements.listDeleted),
+    purgeExpired: () => call(c.requirements.purgeExpired),
+  },
+  callNotes: {
+    list: (requirementId) => call(c.callNotes.list, requirementId),
+    add: (input) => call(c.callNotes.add, input),
+    update: (input) => call(c.callNotes.update, input),
+    remove: (id) => call(c.callNotes.remove, id),
+  },
+  lists: {
+    all: () => call(c.lists.all),
+    options: (listKey) => call(c.lists.options, listKey),
+    suggest: (input) => call(c.lists.suggest, input),
+  },
+  forms: {
+    get: (party) => call(c.forms.get, party),
+    getAdmin: (party) => call(c.forms.getAdmin, party),
+    saveDraft: (input) => call(c.forms.saveDraft, input),
+    discardDraft: (party) => call(c.forms.discardDraft, party),
+    publish: (party) => call(c.forms.publish, party),
+  },
+  sync: {
+    status: () => call(c.sync.status),
+    syncNow: () => call(c.sync.syncNow),
+    conflicts: () => call(c.sync.conflicts),
+    resolve: (input) => call(c.sync.resolve, input),
+    onStatus: (callback) => {
+      const listener = (_event: unknown, status: Parameters<typeof callback>[0]) => callback(status);
+      ipcRenderer.on(c.sync.statusChanged, listener);
+      return () => ipcRenderer.removeListener(c.sync.statusChanged, listener);
+    },
+  },
+};
+
+contextBridge.exposeInMainWorld('api', api);

@@ -1,0 +1,24 @@
+.bar {
+  grid-area: titlebar;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(240px, var(--size-search-bar)) minmax(
+      max-content,
+      1fr
+    );
+  align-items: center;
+  column-gap: 16px;
+  height: var(--size-title-bar);
+  padding-left: 16px;
+  background: var(--color-nav);
+  color: var(--color-on-dark);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.title {
+  white-space: nowrap;
+}
+.sync {
+  justify-self: end;
+  /* Leave room for the window buttons that Windows draws on the right. */
+  padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 16px);
+}

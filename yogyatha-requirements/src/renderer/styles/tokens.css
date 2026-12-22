@@ -1,0 +1,48 @@
+/* Design tokens from docs/02-screens-and-design.md. Keep equal to tokens.ts (tests/unit/tokens.test.ts checks it). */
+:root {
+  --color-canvas: #f3f3f7;
+  --color-surface: #ffffff;
+  --color-line: #dcdbe4;
+  --color-field: #8c8a9b;
+  --color-ink: #1e1b29;
+  --color-muted: #595668;
+  --color-primary: #5b1f4b;
+  --color-primary-soft: #f6ebf3;
+  --color-nav: #34122c;
+  --color-nav-active: #5b1f4b;
+  --color-nav-text: #e9dce6;
+  --color-on-dark: #ffffff;
+  --color-buyer: #1b5faa;
+  --color-buyer-soft: #e6f0fa;
+  --color-seller: #8a4f00;
+  --color-seller-soft: #fbf0dc;
+  --color-builder: #1c6e46;
+  --color-builder-soft: #e3f3ea;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fcebea;
+
+  --radius-field: 6px;
+  --radius-card: 8px;
+  --radius-dialog: 10px;
+  --radius-tag: 4px;
+  --radius-chip: 16px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --size-field-height: 36px;
+  --size-row-list: 58px;
+  --size-row-admin: 42px;
+  --size-title-bar: 48px;
+  --size-nav: 208px;
+  --size-search-bar: 600px;
+
+  --font-family: 'Hind Madurai', system-ui, sans-serif;
+
+  --dimmer: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  --shadow-dialog: 0 8px 24px color-mix(in srgb, var(--color-ink) 18%, transparent);
+}

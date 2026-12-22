@@ -1,0 +1,253 @@
+import type { BaseRecord, RecordByTable, SyncStatus, TableName } from '../../shared/types';
+import { tableNames } from '../../shared/types';
+import type { LocalCache, OutboxEntry } from './LocalCache';
+import { ConflictError, OfflineError, type StorageAdapter } from './StorageAdapter';
+
+export interface ConflictInfo {
+  seq: number;
+  table: TableName;
+  recordId: string;
+  /** The edit made on this PC. */
+  mine: Record<string, unknown>;
+  /** The shared copy, changed by someone else. */
+  theirs: Record<string, unknown>;
+}
+
+export type Resolution =
+  | { choice: 'mine' }
+  | { choice: 'theirs' }
+  /** The caller picked each field and sends the merged row. */
+  | { choice: 'merge'; merged: Record<string, unknown> };
+
+interface Options {
+  tables?: readonly TableName[];
+  now?: () => Date;
+  onStatus?: (status: SyncStatus) => void;
+}
+
+const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Pushes the outbox to the shared database in order, then pulls what changed (docs/04 section 4).
+ * Never overwrites silently: a push that finds a newer shared version becomes a conflict for the user to resolve.
+ */
+export class SyncEngine {
+  private running: Promise<SyncStatus> | null = null;
+  /** A sync was asked for while one was running, so another pass is needed for edits made in between. */
+  private again = false;
+  private last: SyncStatus = { kind: 'upToDate' };
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private readonly tables: readonly TableName[];
+  private readonly now: () => Date;
+
+  constructor(
+    private readonly cache: LocalCache,
+    private readonly adapter: StorageAdapter,
+    private readonly opts: Options = {},
+  ) {
+    this.tables = opts.tables ?? tableNames;
+    this.now = opts.now ?? (() => new Date());
+  }
+
+  status(): SyncStatus {
+    return this.running ? { kind: 'syncing' } : this.last;
+  }
+
+  /** Runs every `ms` (default 30 seconds). */
+  start(ms = 30_000): void {
+    this.stop();
+    this.timer = setInterval(() => void this.syncNow(), ms);
+    this.timer.unref?.();
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  /**
+   * Runs a sync. If one is already running, this joins it and asks for one more pass afterwards, so an edit made
+   * while the first pass was in flight is pushed straight away instead of waiting for the next timer tick.
+   */
+  syncNow(): Promise<SyncStatus> {
+    if (this.running) {
+      this.again = true;
+      return this.running;
+    }
+    this.emit({ kind: 'syncing' });
+    this.running = this.runUntilQuiet().finally(() => {
+      this.running = null;
+      this.emit(this.last);
+    });
+    return this.running;
+  }
+
+  private async runUntilQuiet(): Promise<SyncStatus> {
+    let status: SyncStatus;
+    do {
+      this.again = false;
+      status = await this.run();
+      // Stop when offline: another pass would only fail again.
+    } while (this.again && status.kind !== 'offline');
+    return status;
+  }
+
+  conflicts(): ConflictInfo[] {
+    return this.cache
+      .outbox()
+      .filter((e) => e.state === 'conflict' && e.conflictRow)
+      .map((e) => ({
+        seq: e.seq,
+        table: e.table,
+        recordId: e.recordId,
+        mine: e.payload,
+        theirs: e.conflictRow as Record<string, unknown>,
+      }));
+  }
+
+  async resolveConflict(seq: number, resolution: Resolution): Promise<SyncStatus> {
+    const entry = this.cache.outboxEntry(seq);
+    if (!entry || entry.state !== 'conflict' || !entry.conflictRow)
+      throw new Error(`No conflict for entry ${seq}`);
+    const stored = entry.conflictRow as unknown as BaseRecord;
+
+    if (resolution.choice === 'theirs') {
+      this.cache.putFromRemote(entry.table, stored);
+      this.cache.removeOutbox(seq);
+      this.last = this.compute();
+      this.emit(this.last);
+      return this.last;
+    }
+
+    const base = resolution.choice === 'merge' ? { ...resolution.merged, id: entry.recordId } : entry.payload;
+    const rebased = { ...base, version: stored.version };
+    this.cache.writeLocalCopy(entry.table, rebased as unknown as BaseRecord);
+    this.cache.rebaseOutbox(seq, rebased);
+    return this.syncNow();
+  }
+
+  private emit(status: SyncStatus): void {
+    this.opts.onStatus?.(status);
+  }
+
+  private compute(problem?: string, offline = false): SyncStatus {
+    const waiting = this.cache.outboxCount();
+    if (offline) return { kind: 'offline', waiting };
+    const conflicts = this.cache.outbox().filter((e) => e.state === 'conflict').length;
+    if (problem) return { kind: 'problem', message: problem };
+    if (conflicts > 0) {
+      return {
+        kind: 'problem',
+        message: `${conflicts} ${conflicts === 1 ? 'change needs' : 'changes need'} your decision`,
+      };
+    }
+    return { kind: 'upToDate', lastSyncedAt: this.now().toISOString() };
+  }
+
+  private async run(): Promise<SyncStatus> {
+    let offline = false;
+    let problem: string | undefined;
+
+    try {
+      const blocked = new Set<string>();
+      for (const entry of this.cache.outbox()) {
+        const key = `${entry.table}:${entry.recordId}`;
+        if (blocked.has(key)) continue;
+        if (entry.state === 'conflict') {
+          blocked.add(key);
+          continue;
+        }
+        try {
+          await this.push(entry);
+        } catch (err) {
+          if (err instanceof ConflictError) {
+            this.cache.markConflict(entry.seq, err.stored as unknown as Record<string, unknown>);
+            blocked.add(key);
+            continue;
+          }
+          const message = err instanceof Error ? err.message : 'Unknown error';
+          this.cache.recordAttempt(entry.seq, message);
+          if (err instanceof OfflineError) {
+            offline = true;
+            break;
+          }
+          problem = message;
+          blocked.add(key);
+        }
+      }
+      if (!offline) await this.pull();
+    } catch (err) {
+      if (err instanceof OfflineError) offline = true;
+      else problem = err instanceof Error ? err.message : 'Unknown error';
+    }
+
+    this.last = this.compute(problem, offline);
+    return this.last;
+  }
+
+  private async push(entry: OutboxEntry): Promise<void> {
+    const { table, recordId } = entry;
+    switch (entry.op) {
+      case 'create': {
+        const { version: _v, ...row } = entry.payload;
+        const result = await this.adapter.create(table, row as never);
+        this.afterWrite(entry, result);
+        return;
+      }
+      case 'update': {
+        const result = await this.adapter.update(table, entry.payload as never);
+        this.afterWrite(entry, result);
+        return;
+      }
+      case 'softDelete':
+        await this.adapter.softDelete(table, recordId, String(entry.payload['by'] ?? ''));
+        break;
+      case 'restore':
+        await this.adapter.restore(table, recordId);
+        break;
+    }
+    this.cache.removeOutbox(entry.seq);
+  }
+
+  /**
+   * Stores what the shared database returned. If the user edited the record while the push was in flight, the
+   * newer values stay queued as an update on top of the version just written, so nothing is lost.
+   */
+  private afterWrite<K extends TableName>(entry: OutboxEntry, result: RecordByTable[K]): void {
+    const fresh = this.cache.outboxEntry(entry.seq);
+    if (fresh && !sameJson(fresh.payload, entry.payload)) {
+      const local = this.cache.get(entry.table, entry.recordId);
+      if (local) {
+        const merged: Record<string, unknown> = {
+          ...local,
+          version: result.version,
+          updatedAt: result.updatedAt,
+        };
+        if ('number' in result) merged['number'] = (result as unknown as { number: string }).number;
+        this.cache.writeLocalCopy(entry.table, merged as unknown as BaseRecord);
+        this.cache.replaceOutbox(entry.seq, 'update', {
+          ...fresh.payload,
+          version: result.version,
+          number: merged['number'],
+        });
+        return;
+      }
+    }
+    this.cache.putFromRemote(entry.table, result);
+    this.cache.removeOutbox(entry.seq);
+  }
+
+  private async pull(): Promise<void> {
+    for (const table of this.tables) {
+      const cursor = this.cache.getCursor(table);
+      const rows = await this.adapter.list(table, cursor ? { since: cursor } : {});
+      let max = cursor;
+      for (const row of rows) {
+        // A record with an unsent local edit is left alone. A newer shared version shows up as a conflict when it is pushed.
+        if (!this.cache.hasPending(table, row.id)) this.cache.putFromRemote(table, row);
+        if (!max || row.updatedAt > max) max = row.updatedAt;
+      }
+      if (max) this.cache.setCursor(table, max);
+    }
+  }
+}

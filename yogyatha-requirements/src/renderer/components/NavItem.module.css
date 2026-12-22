@@ -1,0 +1,25 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 39px;
+  padding: 0 12px;
+  border-radius: var(--radius-field);
+  color: var(--color-nav-text);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.item:hover {
+  background: color-mix(in srgb, var(--color-nav-active) 55%, transparent);
+}
+.active,
+.active:hover {
+  background: var(--color-nav-active);
+  color: var(--color-on-dark);
+}
+.item:focus-visible {
+  outline: 2px solid var(--color-on-dark);
+  outline-offset: -2px;
+}

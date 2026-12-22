@@ -1,0 +1,14 @@
+appId: in.yogyatha.requirements
+productName: Yogyatha Requirements
+directories: { output: release }
+files:
+  - dist/**
+  - package.json
+npmRebuild: false # better-sqlite3 ships prebuilt binaries; no compiler needed
+asarUnpack:
+  - '**/better-sqlite3/**'
+win:
+  target: [{ target: nsis, arch: [x64] }]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

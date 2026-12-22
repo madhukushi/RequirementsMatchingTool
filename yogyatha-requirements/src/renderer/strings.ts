@@ -1,0 +1,48 @@
+/** All user-facing text lives here so it can be translated later. */
+export const strings = {
+  appName: 'Yogyatha Requirements',
+  search: {
+    placeholder: 'Search records, or ask AI about any file',
+    shortcut: 'Ctrl K',
+    label: 'Search records, or ask AI',
+  },
+  sync: {
+    upToDate: 'Shared database up to date',
+    syncing: 'Syncing...',
+    offline: (n: number) => `Offline, ${n} ${n === 1 ? 'change' : 'changes'} waiting`,
+    problem: 'Sync problem, tap for details',
+  },
+  nav: {
+    newRequirement: 'New requirement',
+    requirements: 'Requirements',
+    workflow: 'Workflow',
+    matches: 'Matches',
+    askAi: 'Ask AI',
+    filesSync: 'Files and sync',
+    adminLabel: 'Admin',
+    formSettings: 'Form settings',
+    mainLabel: 'Main navigation',
+  },
+  user: { adminName: 'Admin', adminTeam: 'Managing director' },
+  pages: {
+    requirements: { title: 'Requirements', phase: 4 },
+    newRequirement: { title: 'New requirement', phase: 3 },
+    workflow: { title: 'Workflow', phase: 7 },
+    matches: { title: 'Matches', phase: 8 },
+    askAi: { title: 'Ask AI', phase: 9 },
+    filesSync: { title: 'Files and sync', phase: 10 },
+    formSettings: { title: 'Form settings', phase: 5 },
+    design: { title: 'Design system', subtitle: 'Every component in every state, to compare with Figma.' },
+  },
+  placeholder: (phase: number) => `This screen is built in phase ${phase}.`,
+  party: { buyer: 'Buyer', seller: 'Seller', builder: 'Builder' },
+  app: {
+    loading: 'Loading…',
+    errorTitle: 'The app could not start',
+    errorBody: 'Close the app and open it again. If this keeps happening, tell the person who set it up.',
+    signedOutTitle: 'Sign in to continue',
+    signedOutBody: 'You are not signed in.',
+    tryAgain: 'Try again',
+  },
+  common: { close: 'Close' },
+} as const;

@@ -1,0 +1,382 @@
+import Database from 'better-sqlite3';
+import type { BaseRecord, RecordByTable, TableName } from '../../shared/types';
+
+export type OutboxOp = 'create' | 'update' | 'softDelete' | 'restore';
+export type OutboxState = 'pending' | 'conflict';
+
+export interface OutboxEntry {
+  seq: number;
+  table: TableName;
+  op: OutboxOp;
+  recordId: string;
+  /** Full row for create and update (update carries the base version). For softDelete: { by }. */
+  payload: Record<string, unknown>;
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+  state: OutboxState;
+  /** The shared copy found when a push hit a conflict. */
+  conflictRow: Record<string, unknown> | null;
+}
+
+export interface DraftEntry {
+  table: TableName;
+  id: string;
+  body: Record<string, unknown>;
+  /** Version of the shared record when the draft began. 0 for a brand-new record. */
+  baseVersion: number;
+  startedAt: string;
+  updatedAt: string;
+}
+
+const schema = `
+create table if not exists records (
+  tbl text not null, id text not null, version integer not null,
+  updatedAt text not null, deletedAt text, body text not null,
+  primary key (tbl, id)
+);
+create index if not exists records_by_updated on records (tbl, updatedAt);
+create index if not exists records_by_deleted on records (tbl, deletedAt);
+
+create table if not exists outbox (
+  seq integer primary key autoincrement,
+  tbl text not null, op text not null, recordId text not null, payload text not null,
+  attempts integer not null default 0, lastError text, createdAt text not null,
+  state text not null default 'pending', conflictRow text
+);
+create index if not exists outbox_by_record on outbox (recordId);
+
+create table if not exists drafts (
+  tbl text not null, id text not null, body text not null, baseVersion integer not null,
+  startedAt text not null, updatedAt text not null,
+  primary key (tbl, id)
+);
+
+create table if not exists meta (key text primary key, value text not null);
+`;
+
+interface RecordRow {
+  body: string;
+}
+interface OutboxRow {
+  seq: number;
+  tbl: TableName;
+  op: OutboxOp;
+  recordId: string;
+  payload: string;
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+  state: OutboxState;
+  conflictRow: string | null;
+}
+interface DraftRow {
+  tbl: TableName;
+  id: string;
+  body: string;
+  baseVersion: number;
+  startedAt: string;
+  updatedAt: string;
+}
+
+function toOutbox(r: OutboxRow): OutboxEntry {
+  return {
+    seq: r.seq,
+    table: r.tbl,
+    op: r.op,
+    recordId: r.recordId,
+    payload: JSON.parse(r.payload) as Record<string, unknown>,
+    attempts: r.attempts,
+    lastError: r.lastError,
+    createdAt: r.createdAt,
+    state: r.state,
+    conflictRow: r.conflictRow ? (JSON.parse(r.conflictRow) as Record<string, unknown>) : null,
+  };
+}
+
+/**
+ * The SQLite mirror of the shared database, plus the offline outbox and local drafts (docs/04 section 4).
+ * Screens always read from here, so they open fast and work offline.
+ *
+ * Version rule: a local edit keeps the version the user opened (the "base version"). The shared database
+ * raises it by one when the edit is pushed. A record created on this PC has version 0 until it is shared.
+ */
+export class LocalCache {
+  private constructor(private readonly db: Database.Database) {}
+
+  static open(path: string): LocalCache {
+    const db = new Database(path);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+    db.exec(schema);
+    return new LocalCache(db);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  // ---- records ----
+
+  get<K extends TableName>(table: K, id: string): RecordByTable[K] | null {
+    const row = this.db.prepare('select body from records where tbl = ? and id = ?').get(table, id) as
+      RecordRow | undefined;
+    return row ? (JSON.parse(row.body) as RecordByTable[K]) : null;
+  }
+
+  list<K extends TableName>(
+    table: K,
+    opts: { includeDeleted?: boolean; onlyDeleted?: boolean } = {},
+  ): RecordByTable[K][] {
+    const where = opts.onlyDeleted
+      ? 'and deletedAt is not null'
+      : opts.includeDeleted
+        ? ''
+        : 'and deletedAt is null';
+    const rows = this.db
+      .prepare(`select body from records where tbl = ? ${where} order by updatedAt`)
+      .all(table) as RecordRow[];
+    return rows.map((r) => JSON.parse(r.body) as RecordByTable[K]);
+  }
+
+  count(table: TableName): number {
+    return (
+      this.db.prepare('select count(*) as n from records where tbl = ? and deletedAt is null').get(table) as {
+        n: number;
+      }
+    ).n;
+  }
+
+  private writeRecord(table: TableName, row: BaseRecord): void {
+    this.db
+      .prepare(
+        `insert into records (tbl, id, version, updatedAt, deletedAt, body) values (?, ?, ?, ?, ?, ?)
+         on conflict (tbl, id) do update set version = excluded.version, updatedAt = excluded.updatedAt,
+           deletedAt = excluded.deletedAt, body = excluded.body`,
+      )
+      .run(table, row.id, row.version, row.updatedAt, row.deletedAt ?? null, JSON.stringify(row));
+  }
+
+  /** Stores a row that came from the shared database. Does not touch the outbox. */
+  putFromRemote(table: TableName, row: BaseRecord): void {
+    this.writeRecord(table, row);
+  }
+
+  /** Updates the local copy only (no outbox entry). Used when rebasing an edit onto a newer shared version. */
+  writeLocalCopy(table: TableName, row: BaseRecord): void {
+    this.writeRecord(table, row);
+  }
+
+  removeRecord(table: TableName, id: string): void {
+    this.db.prepare('delete from records where tbl = ? and id = ?').run(table, id);
+  }
+
+  // ---- local writes (record + outbox in one transaction) ----
+
+  /** Creates a record on this PC and queues it for the shared database. */
+  createLocal<K extends TableName>(table: K, row: RecordByTable[K], now: string): void {
+    this.db.transaction(() => {
+      this.writeRecord(table, row);
+      this.enqueue(table, 'create', row.id, row as unknown as Record<string, unknown>, now);
+    })();
+  }
+
+  /** Saves an edit. `row.version` must be the version the user opened. */
+  updateLocal<K extends TableName>(table: K, row: RecordByTable[K], now: string): void {
+    this.db.transaction(() => {
+      this.writeRecord(table, row);
+      this.enqueue(table, 'update', row.id, row as unknown as Record<string, unknown>, now);
+    })();
+  }
+
+  softDeleteLocal(table: TableName, id: string, by: string, now: string): void {
+    this.db.transaction(() => {
+      const row = this.get(table, id);
+      if (!row) return;
+      const next = { ...row, deletedAt: now, deletedBy: by };
+      this.writeRecord(table, next);
+      this.enqueue(table, 'softDelete', id, { by, at: now }, now);
+    })();
+  }
+
+  restoreLocal(table: TableName, id: string, now: string): void {
+    this.db.transaction(() => {
+      const row = this.get(table, id);
+      if (!row) return;
+      const { deletedAt: _a, deletedBy: _b, ...rest } = row;
+      this.writeRecord(table, rest as BaseRecord);
+      this.enqueue(table, 'restore', id, {}, now);
+    })();
+  }
+
+  // ---- outbox ----
+
+  /**
+   * Adds an operation. Edits to a record that has not been shared yet, or whose last queued edit has not been
+   * pushed, are merged into that entry, so one push carries the latest values and keeps the first base version.
+   */
+  private enqueue(
+    table: TableName,
+    op: OutboxOp,
+    recordId: string,
+    payload: Record<string, unknown>,
+    now: string,
+  ): void {
+    const last = this.db
+      .prepare('select * from outbox where recordId = ? and tbl = ? order by seq desc limit 1')
+      .get(recordId, table) as OutboxRow | undefined;
+
+    if (last && (last.op === 'create' || last.op === 'update')) {
+      const lastPayload = JSON.parse(last.payload) as Record<string, unknown>;
+      let merged: Record<string, unknown> | null = null;
+      if (op === 'update') merged = { ...payload, version: lastPayload['version'] };
+      if (op === 'softDelete' && last.op === 'create') {
+        merged = { ...lastPayload, deletedAt: payload['at'], deletedBy: payload['by'] };
+      }
+      if (op === 'restore' && last.op === 'create') {
+        const { deletedAt: _a, deletedBy: _b, ...rest } = lastPayload;
+        merged = rest;
+      }
+      if (merged) {
+        this.db.prepare('update outbox set payload = ? where seq = ?').run(JSON.stringify(merged), last.seq);
+        return;
+      }
+    }
+    this.db
+      .prepare('insert into outbox (tbl, op, recordId, payload, createdAt) values (?, ?, ?, ?, ?)')
+      .run(table, op, recordId, JSON.stringify(payload), now);
+  }
+
+  outbox(): OutboxEntry[] {
+    return (this.db.prepare('select * from outbox order by seq').all() as OutboxRow[]).map(toOutbox);
+  }
+
+  outboxEntry(seq: number): OutboxEntry | null {
+    const r = this.db.prepare('select * from outbox where seq = ?').get(seq) as OutboxRow | undefined;
+    return r ? toOutbox(r) : null;
+  }
+
+  outboxCount(): number {
+    return (this.db.prepare('select count(*) as n from outbox').get() as { n: number }).n;
+  }
+
+  hasPending(table: TableName, recordId: string): boolean {
+    return !!this.db.prepare('select 1 from outbox where tbl = ? and recordId = ?').get(table, recordId);
+  }
+
+  removeOutbox(seq: number): void {
+    this.db.prepare('delete from outbox where seq = ?').run(seq);
+  }
+
+  recordAttempt(seq: number, error: string): void {
+    this.db.prepare('update outbox set attempts = attempts + 1, lastError = ? where seq = ?').run(error, seq);
+  }
+
+  markConflict(seq: number, stored: Record<string, unknown>): void {
+    this.db
+      .prepare("update outbox set state = 'conflict', conflictRow = ? where seq = ?")
+      .run(JSON.stringify(stored), seq);
+  }
+
+  /** Changes what an entry will push (used when an edit arrives while its push is in flight). */
+  replaceOutbox(seq: number, op: OutboxOp, payload: Record<string, unknown>): void {
+    this.db
+      .prepare('update outbox set op = ?, payload = ? where seq = ?')
+      .run(op, JSON.stringify(payload), seq);
+  }
+
+  /** Re-queues a conflicted edit on top of the stored version ("Keep mine"). */
+  rebaseOutbox(seq: number, payload: Record<string, unknown>): void {
+    this.db
+      .prepare(
+        "update outbox set state = 'pending', conflictRow = null, lastError = null, payload = ? where seq = ?",
+      )
+      .run(JSON.stringify(payload), seq);
+  }
+
+  // ---- drafts (Save keeps these on this PC; Save changes writes to the shared database) ----
+
+  saveDraft(
+    table: TableName,
+    id: string,
+    body: Record<string, unknown>,
+    baseVersion: number,
+    now: string,
+  ): void {
+    const existing = this.getDraft(table, id);
+    this.db
+      .prepare(
+        `insert into drafts (tbl, id, body, baseVersion, startedAt, updatedAt) values (?, ?, ?, ?, ?, ?)
+         on conflict (tbl, id) do update set body = excluded.body, updatedAt = excluded.updatedAt`,
+      )
+      .run(
+        table,
+        id,
+        JSON.stringify(body),
+        existing?.baseVersion ?? baseVersion,
+        existing?.startedAt ?? now,
+        now,
+      );
+  }
+
+  getDraft(table: TableName, id: string): DraftEntry | null {
+    const r = this.db.prepare('select * from drafts where tbl = ? and id = ?').get(table, id) as
+      DraftRow | undefined;
+    return r
+      ? {
+          table: r.tbl,
+          id: r.id,
+          body: JSON.parse(r.body) as Record<string, unknown>,
+          baseVersion: r.baseVersion,
+          startedAt: r.startedAt,
+          updatedAt: r.updatedAt,
+        }
+      : null;
+  }
+
+  listDrafts(table: TableName): DraftEntry[] {
+    return (
+      this.db.prepare('select * from drafts where tbl = ? order by updatedAt desc').all(table) as DraftRow[]
+    ).map((r) => ({
+      table: r.tbl,
+      id: r.id,
+      body: JSON.parse(r.body) as Record<string, unknown>,
+      baseVersion: r.baseVersion,
+      startedAt: r.startedAt,
+      updatedAt: r.updatedAt,
+    }));
+  }
+
+  deleteDraft(table: TableName, id: string): void {
+    this.db.prepare('delete from drafts where tbl = ? and id = ?').run(table, id);
+  }
+
+  // ---- sync cursor ----
+
+  getCursor(table: TableName): string | undefined {
+    const r = this.db.prepare('select value from meta where key = ?').get(`cursor:${table}`) as
+      { value: string } | undefined;
+    return r?.value;
+  }
+
+  setCursor(table: TableName, value: string): void {
+    this.db
+      .prepare(
+        'insert into meta (key, value) values (?, ?) on conflict (key) do update set value = excluded.value',
+      )
+      .run(`cursor:${table}`, value);
+  }
+
+  getMeta(key: string): string | undefined {
+    return (this.db.prepare('select value from meta where key = ?').get(key) as { value: string } | undefined)
+      ?.value;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.db
+      .prepare(
+        'insert into meta (key, value) values (?, ?) on conflict (key) do update set value = excluded.value',
+      )
+      .run(key, value);
+  }
+}

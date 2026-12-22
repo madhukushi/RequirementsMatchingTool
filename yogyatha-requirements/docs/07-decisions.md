@@ -1,0 +1,53 @@
+# 07 Decisions (answers to Copilot's questions)
+
+This file overrides `docs/01` to `docs/06` and `.github/copilot-instructions.md` wherever they disagree. Update the other files to match as you go.
+
+## A. Answers to the five questions
+
+1. **Database.** The Google Sheet is the v1 store, behind `StorageAdapter`. Use best-effort conflict detection (re-read just before writing, compare `version`). Do not build a real database now. Keep the adapter clean so a database can replace the Sheet later.
+2. **Sign-in.** Google sign-in for each person, OAuth with PKCE in the system browser. Roles come from the `Users` tab by email. The app is published as Internal in the company's Google Workspace if the company has one. If not, use Testing mode with a test-user list, and show a friendly "sign in again" screen when the token expires. The owner creates the Google Cloud project.
+   - **First admin:** the person who creates the shared Sheet in the first-run wizard becomes the first admin. The wizard writes their email into `Users`. Everyone else is added later by an admin.
+3. **AI.** Claude through `AiProvider`. The admin pastes the API key once per PC on the first-run screen. It is stored with `safeStorage`, never in the Sheet or in git. Sending short file snippets to the provider is allowed. Strip phone numbers and emails first. Who pays: the owner, one account for the whole team. A central key service is a later improvement.
+4. **File search.** Version 1 searches only the files on the same PC, plus the shared Sheet data. Do not upload index files to Drive yet. Keep `SearchScope` in the code so the shared index can be added later (this changes Phase 9 and `docs/05` section 3). Ask AI must say "Only this computer's files were searched."
+5. **Name and Waiting on.** Add a locked first field **Name** to every form.
+   - Buyer: customer name. Seller: owner name. Builder: the builder's name, using `autoMatch` on the Builders list.
+   - Store it in the `name` column. For a builder record, leave `builderText` empty.
+   - **Waiting on** is a choice beside Stage and Handled by in the header. Staff can change it. When Stage changes it is set automatically (see section C), and staff can override.
+
+## B. Contradictions fixed
+
+- **Photos:** the `Photos` table is the only source of truth. The `photos` field is `storeIn: "none"`. Never copy photo ids into `data`.
+- **Libraries approved** (in addition to the stack in `docs/04`): TanStack Query, TanStack Table, `chokidar`, `lucide-react`, `ulid`, `@dnd-kit/core`, `googleapis` (or `google-auth-library` with plain fetch). Add nothing else without asking. Update `copilot-instructions.md` to match.
+- **Record numbers:** while offline, show a provisional number like `YR-new-7F3A`. The real `YR-0148` is assigned when the record syncs. Never show a provisional number as final.
+
+## C. Rules for the gaps
+
+- **Waiting on defaults:** Stage New or Called back sets `team`; Details sent or Site visit sets `customer`; Price or Offer sets `md`; Closed sets `none`.
+- **Protected stages:** the first and last stage cannot be renamed, deleted or reordered. Admin can edit the stages between them.
+- **Counts:** every counter (workflow, lists, usage counts) is computed from data. Ignore the sample numbers in Figma.
+- **Distance matching:** no geocoding. Use area names first. If both the requirement and the property have coordinates (from GPS URLs), compute straight-line distance with the haversine formula. Otherwise ignore the distance need and show "distance not checked". Do not show "1.1 km from station" unless it was computed.
+- **Seller and builder matching:** the reverse of buyer matching. For a seller or builder record, run the same needs rules with the seller's property as the "property" and each open buyer requirement as the "requirement". Show "N buyers fit".
+- **Tamil and English names:** add an `aliases` column (list of strings) to `ListOptions`. Match typed text against label and aliases after normalising (lowercase, remove spaces and dots). Seed the Areas list with Tamil aliases, for example வேளச்சேரி for Velachery.
+- **Purge:** after 30 days a soft-deleted record is permanently removed along with its call notes and Drive photos. Run this check when an admin opens the app, and show "N records purged". Write each purge in the `AuditLog`.
+- **Wrong match flag:** add a small "Wrong match" button on each match. Store it in the `Matches` cache and exclude it from the next run.
+- **Draft badge:** a record with an unsaved local draft shows "Draft on this PC". If the shared record changed since the draft began, warn before Save changes.
+
+## D. Screens with no Figma design
+
+Build these from the existing components and tokens, in the same style. Mark each in your report as "no Figma design". Do not invent new colours or components.
+
+- Recycle and restore view (admin)
+- Excel import: column mapping and preview
+- Conflict dialog (layout described in `docs/04`)
+- Plan site visit and Move to Closed confirmations
+- Sign-in and first-run wizard (sign in, create or pick Sheet, create Drive folder, paste AI key, choose folders)
+- AI key setup (inside Files and sync)
+- First-time folder consent message (text in `docs/05` section 6)
+
+## E. Engineering notes
+
+- **Phase 0 must prove packaging:** `better-sqlite3` rebuilt for Electron, and an NSIS installer that starts on a clean Windows machine. Do this before building features.
+- **Installer signing:** plan for a code-signing certificate. Until then tell staff to expect the Windows SmartScreen warning.
+- **Sheets quotas:** pull only rows changed since the last sync, batch writes, never poll more than once per 30 seconds, read screens from SQLite.
+- **Index privacy:** strip phone numbers and emails before indexing text for AI, even on the same PC.
+- Start with Phase 0 in a new `yogyatha-requirements/` folder.

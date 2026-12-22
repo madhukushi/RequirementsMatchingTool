@@ -1,0 +1,36 @@
+.nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+  background: var(--color-nav);
+  color: var(--color-nav-text);
+  overflow-y: auto;
+}
+.newButton {
+  width: 100%;
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adminHeader {
+  margin-top: 4px;
+  padding: 12px 12px 4px;
+  border-top: 1px solid var(--color-nav-active);
+  color: var(--color-nav-text);
+  text-transform: none;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 8px 4px;
+  color: var(--color-on-dark);
+}
+.team {
+  color: var(--color-nav-text);
+}
