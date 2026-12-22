@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import ExcelJS from 'exceljs';
 import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test';
 
 let dataDir: string;
@@ -125,4 +126,206 @@ test('the bridge rejects values of the wrong shape', async () => {
   const { win } = await launch();
   const res = await win.evaluate(() => window.api.requirements.get(42 as unknown as string));
   expect(res).toMatchObject({ ok: false, code: 'VALIDATION' });
+});
+
+test('requirement form: smart fields, Save keeps a draft across a restart, Save changes shares the record', async () => {
+  const first = await launch();
+  const win = first.win;
+  await win.getByRole('button', { name: 'New requirement' }).click();
+  await expect(win.getByRole('heading', { name: 'New requirement' })).toBeVisible();
+
+  // Typing "Vel" shows the three areas and the keep option (screen 7).
+  const location = win.getByRole('combobox', { name: 'Location' });
+  await expect(location).toBeFocused();
+  await location.pressSequentially('Vel');
+  const options = win.getByRole('listbox').getByRole('option');
+  await expect(options).toHaveCount(4);
+  await expect(options.nth(0)).toContainText('Velachery, Chennai');
+  await expect(options.nth(1)).toContainText('Velappanchavadi, Chennai');
+  await expect(options.nth(2)).toContainText('Vellore');
+  await expect(options.nth(3)).toContainText('Keep “Vel” as typed');
+  await options.nth(0).click();
+  await expect(win.getByText('Matched to a saved area')).toBeVisible();
+
+  // A short number shows the 8-digit error (screen 10).
+  const contact = win.getByRole('textbox', { name: 'Contact', exact: true });
+  await contact.fill('90030 001');
+  await contact.press('Tab');
+  await expect(win.getByText('This number has only 8 digits. A mobile number needs 10.')).toBeVisible();
+  await contact.fill('98400 00999');
+  await contact.press('Tab');
+  await expect(win.getByText(/has only/)).toHaveCount(0);
+
+  await win.getByRole('textbox', { name: 'Name' }).fill('Rajesh Kumar');
+  await win.getByRole('combobox', { name: 'Property type' }).selectOption('apartment');
+  await win.getByRole('textbox', { name: 'Budget' }).fill('90L to 1.1cr');
+
+  // Save keeps a draft on this PC and moves to the record's own address.
+  await win.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(win.getByText('Draft on this PC')).toBeVisible();
+  const hash = await win.evaluate(() => window.location.hash);
+  expect(hash).toMatch(/^#\/requirement\/[0-9A-Z]{26}$/);
+  const afterSave = await win.evaluate(() => window.api.requirements.list());
+  expect(afterSave.ok && afterSave.data).toHaveLength(30); // nothing was shared
+
+  // The draft is still there after the app restarts.
+  await first.app.close();
+  const second = await launch();
+  await second.win.evaluate((h) => (window.location.hash = h), hash);
+  await expect(second.win.getByRole('textbox', { name: 'Name' })).toHaveValue('Rajesh Kumar');
+  await expect(second.win.getByRole('textbox', { name: 'Contact', exact: true })).toHaveValue('98400 00999');
+  await expect(second.win.getByRole('textbox', { name: 'Budget' })).toHaveValue('₹90 lakh to ₹1.1 crore');
+  await expect(second.win.getByText('Draft on this PC')).toBeVisible();
+
+  // Save changes shares it: the record gets the next number and the draft is gone.
+  await second.win.getByRole('button', { name: 'Save changes' }).click();
+  await expect(second.win.getByText(/Saved\. It is shared with the team/)).toBeVisible();
+  await expect(second.win.getByText('Draft on this PC')).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const list = await second.win.evaluate(() => window.api.requirements.list({ search: 'Rajesh' }));
+      return list.ok ? list.data.map((r) => r.number) : [];
+    })
+    .toEqual(['YR-0153']);
+  const drafts = await second.win.evaluate(() => window.api.requirements.drafts());
+  expect(drafts.ok && drafts.data).toHaveLength(0);
+});
+
+test('requirements list: search, delete with confirmation, and an admin restores it', async () => {
+  const { win } = await launch();
+  await expect(win.getByRole('heading', { name: 'Requirements' })).toBeVisible();
+  await expect(win.getByText('30 records in the shared database')).toBeVisible();
+  await expect(win.getByText(/^Showing \d+ of 30\. Scroll for more\.$/)).toBeVisible();
+
+  // Search and the party filter.
+  const search = win.getByRole('searchbox', { name: 'Search requirements' });
+  await search.fill('karthik');
+  await expect(win.getByRole('row', { name: /Karthik Raman/ })).toBeVisible();
+  await expect(win.getByRole('row', { name: /Lakshmi/ })).toHaveCount(0);
+  await search.fill('');
+  await win.getByRole('radio', { name: 'Builders' }).click();
+  await expect(win.getByRole('row', { name: /Marudham Homes/ })).toBeVisible();
+  await expect(win.getByRole('row', { name: /Karthik/ })).toHaveCount(0);
+  await win.getByRole('radio', { name: 'All' }).click();
+
+  // View opens the record.
+  await win.getByRole('button', { name: 'View Karthik Raman' }).click();
+  await expect(win.getByRole('heading', { level: 1, name: 'Karthik Raman' })).toBeVisible();
+  await win.getByRole('link', { name: 'Requirements' }).click();
+
+  // Delete asks first (screen 8), then removes the record.
+  await win.getByRole('button', { name: 'Delete Karthik Raman' }).click();
+  const dialog = win.getByRole('dialog', { name: 'Delete Karthik Raman’s requirement?' });
+  await expect(
+    dialog.getByText(/This removes the record and 3 call notes for everyone on the team/),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep it' }).click();
+  await expect(win.getByRole('row', { name: /Karthik Raman/ })).toBeVisible();
+  await win.getByRole('button', { name: 'Delete Karthik Raman' }).click();
+  await win.getByRole('dialog').getByRole('button', { name: 'Delete requirement' }).click();
+  await expect(win.getByRole('row', { name: /Karthik Raman/ })).toHaveCount(0);
+  await expect(
+    win.getByText('Deleted Karthik Raman’s requirement. The MD can restore it within 30 days.'),
+  ).toBeVisible();
+  await expect(win.getByText('29 records in the shared database')).toBeVisible();
+  // Staff have no restore button, and the main process refuses the call too.
+  await expect(win.getByRole('button', { name: /^Deleted \(/ })).toHaveCount(0);
+  const refused = await win.evaluate(() => window.api.requirements.listDeleted());
+  expect(refused).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+
+  // The admin restores it.
+  await win.evaluate(() => (window.location.hash = '#/design'));
+  await win.getByRole('button', { name: 'View as admin' }).click();
+  await expect(win.getByRole('button', { name: 'View as staff' })).toBeVisible();
+  await win.evaluate(() => (window.location.hash = '#/requirements'));
+  await win.getByRole('button', { name: 'Deleted (1)' }).click();
+  const deleted = win.getByRole('dialog', { name: 'Deleted requirements' });
+  await expect(deleted.getByText('Karthik Raman')).toBeVisible();
+  await deleted.getByRole('button', { name: 'Restore Karthik Raman' }).click();
+  await deleted.getByRole('button', { name: 'Close' }).click();
+  await expect(win.getByRole('row', { name: /Karthik Raman/ })).toBeVisible();
+  await expect(win.getByText('30 records in the shared database')).toBeVisible();
+});
+
+test('20,000 rows: import from Excel, then search and scroll stay quick', async () => {
+  test.setTimeout(240_000);
+  const { app, win } = await launch();
+
+  // An Excel file with 20,000 rows, and 3 rows with a bad mobile number.
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet('People');
+  sheet.addRow(['Customer name', 'Party', 'Mobile', 'Area', 'Budget', 'Stage']);
+  const parties = ['Buyer', 'Seller', 'Builder'];
+  const areas = ['Velachery', 'Adyar', 'Perungudi', 'Tambaram', 'Medavakkam'];
+  const stages = ['New', 'Called', 'Site visit', 'Negotiation', 'Closed'];
+  for (let i = 0; i < 20_000; i += 1) {
+    const bad = i % 7000 === 3; // rows 4, 7004 and 14004
+    sheet.addRow([
+      `Import Person ${i}`,
+      parties[i % 3],
+      bad ? '90030 001' : `98${String(10_000_000 + i).slice(-8)}`,
+      areas[i % 5],
+      `${50 + (i % 50)} lakh`,
+      stages[i % 5],
+    ]);
+  }
+  const file = join(dataDir, 'big.xlsx');
+  await book.xlsx.writeFile(file);
+  const rejectedFile = join(dataDir, 'rejected.xlsx');
+
+  // The system file picker is replaced in the main process, so the test chooses the files.
+  await app.evaluate(
+    ({ dialog }, paths) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [paths.file] });
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: paths.rejected });
+    },
+    { file, rejected: rejectedFile },
+  );
+
+  await win.getByRole('button', { name: 'Import from Excel' }).click();
+  const dialog = win.getByRole('dialog', { name: 'Import from Excel' });
+  await expect(dialog.getByText('big.xlsx, 20000 rows')).toBeVisible({ timeout: 60_000 });
+  await expect(dialog.getByText('19997 rows are ready to import.')).toBeVisible({ timeout: 60_000 });
+  await expect(dialog.getByText(/3 rows have a problem and will be skipped/)).toBeVisible();
+  const started = Date.now();
+  await dialog.getByRole('button', { name: 'Import 19997 rows' }).click();
+  await expect(dialog.getByText('19997 requirements were added.')).toBeVisible({ timeout: 180_000 });
+  const importSeconds = (Date.now() - started) / 1000;
+  await dialog.getByRole('button', { name: 'Save the rows not imported' }).click();
+  await expect(dialog.getByText('Saved 3 rows with the reason for each.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(win.getByText('20027 records in the shared database')).toBeVisible({ timeout: 60_000 });
+
+  // The saved file lists the three rejected rows with their reason.
+  const back = new ExcelJS.Workbook();
+  await back.xlsx.readFile(rejectedFile);
+  const rejected = back.worksheets[0];
+  expect(rejected?.rowCount).toBe(4);
+  expect([4, 7004, 14004]).toContain(Number(rejected?.getRow(2).getCell(1).value));
+
+  // Only the rows on screen are in the page.
+  const rowsInPage = () => win.getByRole('row').count();
+  expect(await rowsInPage()).toBeLessThan(45);
+
+  // Search answers quickly (the check is generous because the test machine is shared).
+  const search = win.getByRole('searchbox', { name: 'Search requirements' });
+  const t0 = Date.now();
+  await search.fill('Import Person 12345');
+  await expect(win.getByRole('row', { name: /Import Person 12345/ })).toBeVisible();
+  const searchMs = Date.now() - t0;
+  await expect(win.getByRole('row', { name: /Import Person 12346/ })).toHaveCount(0);
+  await search.fill('');
+  await expect(win.getByText(/^Showing \d+ of 20027\./)).toBeVisible();
+
+  // Scroll to the middle and to the end of the list: rows change, the page stays small.
+  const scroller = win.locator('table').locator('xpath=..');
+  await scroller.evaluate((el) => (el.scrollTop = 58 * 10_000));
+  await expect(win.getByText(/^Showing 100\d\d of 20027\./)).toBeVisible();
+  expect(await rowsInPage()).toBeLessThan(45);
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(win.getByText('Showing 20027 of 20027.')).toBeVisible();
+  console.log(
+    `20,000-row import took ${importSeconds.toFixed(1)} s; search took ${searchMs} ms in the window`,
+  );
+  expect(searchMs).toBeLessThan(2000);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
@@ -8,11 +8,14 @@ interface DialogProps {
   children: ReactNode;
   /** Buttons, right aligned. */
   actions: ReactNode;
+  /** For dialogs that hold a list or a form. */
+  wide?: boolean;
 }
 
 /** Uses the native dialog element: it traps focus, closes on Esc and makes the page behind inert. */
-export function Dialog({ open, title, onClose, children, actions }: DialogProps) {
+export function Dialog({ open, title, onClose, children, actions, wide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId(); // two dialogs can be on one screen, so each needs its own id
 
   useEffect(() => {
     const el = ref.current;
@@ -22,8 +25,13 @@ export function Dialog({ open, title, onClose, children, actions }: DialogProps)
   }, [open]);
 
   return (
-    <dialog ref={ref} className={styles.dialog} aria-labelledby="dialog-title" onClose={onClose}>
-      <h2 id="dialog-title" className="text-heading">
+    <dialog
+      ref={ref}
+      className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
+      <h2 id={titleId} className="text-heading">
         {title}
       </h2>
       <div className={`${styles.body} text-body`}>{children}</div>

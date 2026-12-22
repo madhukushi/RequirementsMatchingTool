@@ -31,6 +31,7 @@ export interface BaseRecord {
 
 export interface Requirement extends BaseRecord {
   number: string; // YR-0148, or a provisional YR-new-7F3A until the record is shared
+  createdBy?: string; // user id of the person who added it, shown as "added 18 Dec by Priya S"
   party: Party;
   name: string;
   locationText: string;
@@ -112,7 +113,10 @@ export interface FieldDefinition {
   key: string; // stable, never changes after creation
   label: string;
   input: InputType;
+  /** Placeholder text. For a Number field it is also shown after the value, for example "sq ft land". */
   hint?: string;
+  /** Text shown before the value inside the field, for example "Asking" on a price. */
+  prefix?: string;
   required: boolean;
   shown: boolean; // false = hidden but data is kept
   locked?: boolean; // fields every form needs: cannot be removed or hidden

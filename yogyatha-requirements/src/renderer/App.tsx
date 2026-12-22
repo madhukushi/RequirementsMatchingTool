@@ -3,10 +3,12 @@ import { Button } from './components/Button';
 import { AppShell } from './shell/AppShell';
 import { DesignScreen } from './screens/design/DesignScreen';
 import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
+import { RequirementScreen } from './screens/requirement/RequirementScreen';
+import { RequirementsScreen } from './screens/requirements/RequirementsScreen';
 import { useHashRoute } from './hooks/useHashRoute';
 import { useSyncStatus } from './hooks/useSyncStatus';
 import { useSession } from './state/session';
-import { defaultPath, designPath, findRoute } from './routes';
+import { defaultPath, designPath, findRoute, newPath, recordIdFromPath } from './routes';
 import { strings } from './strings';
 import styles from './App.module.css';
 
@@ -23,7 +25,9 @@ export function App() {
   const isDesign = path === designPath;
   // Staff cannot open admin screens. The main process enforces this again on every admin call.
   const blocked = route?.adminOnly === true && user?.role !== 'admin';
-  const unknown = !isDesign && !route;
+  const recordId = recordIdFromPath(path);
+  const isForm = path === newPath || recordId !== undefined;
+  const unknown = !isDesign && !route && !isForm;
 
   useEffect(() => {
     if (status === 'ready' && (blocked || unknown)) navigate(defaultPath);
@@ -51,7 +55,15 @@ export function App() {
 
   return (
     <AppShell path={path} user={user} sync={sync} onNavigate={navigate}>
-      {isDesign ? <DesignScreen /> : route && !blocked ? <PlaceholderScreen route={route} /> : null}
+      {isDesign ? (
+        <DesignScreen />
+      ) : isForm ? (
+        <RequirementScreen key={recordId ?? 'new'} id={recordId} me={user} navigate={navigate} />
+      ) : route?.path === '/requirements' ? (
+        <RequirementsScreen me={user} navigate={navigate} />
+      ) : route && !blocked ? (
+        <PlaceholderScreen route={route} />
+      ) : null}
     </AppShell>
   );
 }

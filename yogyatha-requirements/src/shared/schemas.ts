@@ -47,6 +47,7 @@ const storedOptionalMobile = optionalMobile.transform((v) => (v ? normaliseMobil
 export const requirementSchema = z.object({
   ...baseRecordShape,
   number: z.string().min(1),
+  createdBy: z.string().optional(),
   party: partySchema,
   name: z.string().min(1),
   locationText: z.string(),
@@ -102,6 +103,10 @@ export const requirementDraftSchema = z.object({
   handledBy: z.string().optional(),
   data: z.record(z.string(), z.unknown()).optional(),
   formVersion: z.number().int().min(0).optional(),
+  /** Call notes typed on a record that is not saved yet. They are added when the record is shared. */
+  pendingNotes: z
+    .array(z.object({ callWith: partySchema, body: z.string(), notedAt: z.string() }))
+    .optional(),
 });
 export type RequirementDraft = z.infer<typeof requirementDraftSchema>;
 
@@ -173,6 +178,7 @@ export const fieldDefinitionSchema = z.object({
   label: z.string().min(1),
   input: inputTypeSchema,
   hint: z.string().optional(),
+  prefix: z.string().optional(),
   required: z.boolean(),
   shown: z.boolean(),
   locked: z.boolean().optional(),

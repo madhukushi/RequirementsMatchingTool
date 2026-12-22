@@ -19,6 +19,7 @@ One row for each buyer, seller or builder requirement.
 | -------------------------------------------- | --------- | -------------------------------------------------------------------------- |
 | id, version, createdAt, updatedAt, updatedBy |           | Common columns                                                             |
 | number                                       | text      | `YR-0148`, unique, increases by one                                        |
+| createdBy                                    | text      | User id of the person who added the record ("added 18 Dec by Priya S")     |
 | party                                        | enum      | `buyer`, `seller`, `builder`                                               |
 | name                                         | text      | Customer or builder name. Shown as the record title.                       |
 | locationText                                 | text      | What is shown, matched or typed                                            |
@@ -197,7 +198,8 @@ export interface FieldDefinition {
   key: string; // stable, e.g. "altContact". Never changes after creation.
   label: string; // shown on the form
   input: InputType;
-  hint?: string; // placeholder text
+  hint?: string; // placeholder text. On a Number field it is also shown after the value ("sq ft land")
+  prefix?: string; // text inside the field before the value ("Asking" on a price)
   required: boolean;
   shown: boolean; // false = hidden but data is kept
   locked?: boolean; // true for fields every form needs (cannot be removed or hidden)
@@ -226,7 +228,7 @@ export interface FormDefinition {
 
 ### Default Buyer form
 
-Every form starts with a locked **Name** field (docs/07 decision 5). The Builder form calls it "Builder" and uses `autoMatch` on the Builders list. The design shows the name as the record title, not as a form row. The `photos` field has `storeIn: "none"`: the Photos table is the only source of truth.
+Every form starts with a locked **Name** field (docs/07 decision 5). The Builder form calls it "Builder" and uses `autoMatch` on the Builders list. In the design the party switch ("This is for") is the first row and the name is the page title. The form shows the Name row straight after the party switch (the Builder form's "Builder" row is that row), and the page title shows the saved name. The `photos` field has `storeIn: "none"`: the Photos table is the only source of truth.
 
 ```json
 {

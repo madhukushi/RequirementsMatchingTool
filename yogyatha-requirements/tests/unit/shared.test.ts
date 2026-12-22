@@ -143,9 +143,10 @@ describe('Waiting on', () => {
 
 describe('default forms', () => {
   for (const party of ['buyer', 'seller', 'builder'] as const) {
-    it(`${party}: Name is the locked first field, keys are unique, and every list exists`, () => {
+    it(`${party}: Name is a locked field right after the party switch, keys are unique, and every list exists`, () => {
       const form = defaultForms[party];
-      expect(form.fields[0]).toMatchObject({ key: 'name', locked: true, required: true });
+      expect(form.fields[0]).toMatchObject({ key: 'party', input: 'partySwitch' }); // the design starts with "This is for"
+      expect(form.fields[1]).toMatchObject({ key: 'name', locked: true, required: true });
       const keys = form.fields.map((f) => f.key);
       expect(new Set(keys).size).toBe(keys.length);
       const listKeys = new Set(defaultLists.map((l) => l.key));
@@ -168,8 +169,8 @@ describe('default forms', () => {
   it('follows the field lists in docs/01 (labels from the Figma forms)', () => {
     const labels = (p: 'buyer' | 'seller' | 'builder') => defaultForms[p].fields.map((f) => f.label);
     expect(labels('buyer')).toEqual([
-      'Name',
       'This is for',
+      'Name',
       'Location',
       'GPS URL',
       'Builder',
@@ -182,8 +183,8 @@ describe('default forms', () => {
       'Photos',
     ]);
     expect(labels('builder')).toEqual([
-      'Builder',
       'This is for',
+      'Builder',
       'Project',
       'Location',
       'GPS URL',

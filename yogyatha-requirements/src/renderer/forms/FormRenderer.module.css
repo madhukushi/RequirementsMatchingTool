@@ -1,0 +1,90 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 127px minmax(0, 1fr);
+  column-gap: 20px;
+  align-items: start;
+}
+.label {
+  padding-top: 7px;
+  color: var(--color-ink);
+}
+.single {
+  min-width: 0;
+}
+.group {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.cell {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.w1 {
+  flex: 0 0 130px;
+}
+.w2 {
+  flex: 0 0 100px;
+}
+.mapRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+.error {
+  margin-top: 4px;
+  color: var(--color-danger);
+}
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--size-field-height);
+}
+.fileName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.muted {
+  color: var(--color-muted);
+}
+.photos {
+  display: flex;
+  gap: 12px;
+}
+.drop {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 104px;
+  color: var(--color-muted);
+  border: 1px dashed var(--color-field);
+  border-radius: var(--radius-field);
+}
+.photoButtons {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 143px;
+}
+.photoButtons > * {
+  width: 100%;
+}

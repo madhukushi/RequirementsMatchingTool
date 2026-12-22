@@ -20,6 +20,13 @@ import type {
   OpenedRequirement,
   RequirementQuery,
 } from '../main/services/RequirementsService';
+import type {
+  ImportFileInfo,
+  ImportOutcome,
+  ImportPreview,
+  ImportRequest,
+  RejectedRow,
+} from '../main/services/ExcelService';
 import type { ConflictInfo, Resolution } from '../main/storage/SyncEngine';
 
 /** Every IPC handler returns this shape (docs/04 section 8). */
@@ -43,12 +50,21 @@ export type {
   OpenedRequirement,
   DraftSummary,
   DeletedRequirement,
+  ImportFileInfo,
+  ImportOutcome,
+  ImportPreview,
+  ImportRequest,
+  RejectedRow,
 };
 export type { ConflictInfo, Resolution, RequirementQuery, RequirementDraft, RequirementValuesInput };
 
 /** The typed bridge exposed to the renderer as `window.api`. */
 export interface Api {
-  app: { info(): R<AppInfo> };
+  app: {
+    info(): R<AppInfo>;
+    /** Opens a map link or "lat, lng" in the default browser. Only valid map links are opened. */
+    openMap(text: string): R<null>;
+  };
 
   session: {
     current(): R<SessionInfo | null>;
@@ -59,6 +75,10 @@ export interface Api {
 
   requirements: {
     list(query?: RequirementQuery): R<Requirement[]>;
+    /** Live records in the shared database, whatever the filters. */
+    count(): R<number>;
+    /** The photos and call notes a delete would remove with the record. */
+    relatedCounts(id: string): R<{ photos: number; notes: number }>;
     get(id: string): R<OpenedRequirement>;
     drafts(): R<DraftSummary[]>;
     /** Save: keeps the form on this PC only. */
@@ -78,6 +98,17 @@ export interface Api {
     listDeleted(): R<DeletedRequirement[]>;
     /** Admin only. Returns how many records were removed for good. */
     purgeExpired(): R<number>;
+  };
+
+  excel: {
+    /** Opens the file picker. Returns null when the person cancels. */
+    chooseImport(): R<ImportFileInfo | null>;
+    previewImport(input: ImportRequest): R<ImportPreview>;
+    runImport(input: ImportRequest): R<ImportOutcome>;
+    /** Opens the save picker for the rejected rows. Returns null when the person cancels. */
+    saveImportErrors(importId: string): R<{ count: number } | null>;
+    /** Opens the save picker, then saves what the list shows (the same filters and search). */
+    exportList(query?: RequirementQuery): R<{ count: number } | null>;
   };
 
   callNotes: {

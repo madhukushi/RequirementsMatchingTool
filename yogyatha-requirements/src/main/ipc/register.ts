@@ -10,6 +10,7 @@ import {
 import type { Services } from '../services';
 import type { SessionService } from '../services/SessionService';
 import type { SyncEngine } from '../storage/SyncEngine';
+import { registerExcelHandlers } from './excel';
 import { handle } from './handle';
 
 const id = z.string().min(1);
@@ -31,6 +32,8 @@ export function registerHandlers({ services, session, engine }: Deps): void {
 
   const r = services.requirements;
   handle(c.requirements.list, requirementQuerySchema, (q) => r.list(q));
+  handle(c.requirements.count, none, () => r.count());
+  handle(c.requirements.relatedCounts, id, (x) => r.relatedCounts(x));
   handle(c.requirements.get, id, (x) => r.get(x));
   handle(c.requirements.drafts, none, () => r.drafts());
   handle(c.requirements.saveDraft, saveDraftSchema, (x) => r.saveDraft(x));
@@ -40,6 +43,8 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   handle(c.requirements.restore, id, (x) => r.restore(x));
   handle(c.requirements.listDeleted, none, () => r.listDeleted());
   handle(c.requirements.purgeExpired, none, () => r.purgeExpired());
+
+  registerExcelHandlers(services.excel);
 
   const n = services.callNotes;
   handle(c.callNotes.list, id, (x) => n.list(x));

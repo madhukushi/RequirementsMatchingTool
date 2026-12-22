@@ -45,3 +45,34 @@
   color: var(--color-muted);
   text-align: center;
 }
+
+/* Virtual list: the card fills the space it is given and the rows scroll inside it. */
+.fill {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.virtual {
+  table-layout: fixed;
+}
+.virtual th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.virtual td {
+  overflow: hidden;
+}
+.virtual tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr.spacer td {
+  height: auto;
+  padding: 0;
+  border: 0;
+}

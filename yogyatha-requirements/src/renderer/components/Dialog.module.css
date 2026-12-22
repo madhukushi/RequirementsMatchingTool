@@ -8,6 +8,9 @@
   border-radius: var(--radius-dialog);
   box-shadow: var(--shadow-dialog);
 }
+.wide {
+  width: 720px;
+}
 .dialog::backdrop {
   background: var(--dimmer);
 }

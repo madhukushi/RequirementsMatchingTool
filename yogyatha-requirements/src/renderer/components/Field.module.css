@@ -53,3 +53,38 @@
   appearance: none;
   cursor: pointer;
 }
+
+.affix {
+  flex: none;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--color-ink);
+}
+/* The unit follows the value directly, so the input is only as wide as its text. */
+.fit {
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 1ch;
+}
+.suffix {
+  flex: 1 1 auto;
+  margin-left: -4px;
+}
+.textarea {
+  height: auto;
+  min-height: 64px;
+  padding: 8px 12px;
+  align-items: flex-start;
+}
+.textarea .input {
+  resize: none;
+  align-self: stretch;
+  font-family: inherit;
+}
+
+.placeholder {
+  color: var(--color-muted);
+}
+.placeholder option {
+  color: var(--color-ink);
+}

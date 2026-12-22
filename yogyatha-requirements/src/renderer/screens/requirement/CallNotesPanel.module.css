@@ -1,0 +1,107 @@
+.panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.compose {
+  padding: 12px 12px 12px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-field);
+}
+.composeText {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.composeText:focus-within {
+  border: 0;
+  box-shadow: none;
+}
+.composeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.callWith {
+  width: 112px;
+}
+.add {
+  margin-left: auto;
+}
+.hint {
+  color: var(--color-muted);
+}
+.problem {
+  color: var(--color-danger);
+}
+.empty {
+  color: var(--color-muted);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+.note:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.noteHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.meta {
+  color: var(--color-muted);
+}
+.noteActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.iconButton {
+  display: inline-flex;
+  padding: 2px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-tag);
+}
+.iconButton:hover {
+  color: var(--color-primary);
+}
+.body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.editButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

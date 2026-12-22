@@ -1,0 +1,44 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.file {
+  color: var(--color-muted);
+}
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  padding-right: 4px;
+  overflow: auto;
+}
+.mapRow {
+  display: grid;
+  grid-template-columns: 160px 220px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.target {
+  display: flex;
+  flex-direction: column;
+}
+.req {
+  color: var(--color-primary);
+}
+.example {
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.problems {
+  max-height: 120px;
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  overflow: auto;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-field);
+}

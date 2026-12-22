@@ -20,8 +20,8 @@ describe('demo mode', () => {
     expect(all.filter((r) => r.party === 'buyer').length).toBeGreaterThan(5);
     expect(all.filter((r) => r.party === 'seller').length).toBeGreaterThan(3);
     expect(all.filter((r) => r.party === 'builder').length).toBeGreaterThan(3);
-    expect(rig.callNotes.list(all.find((r) => r.number === 'YR-0148')!.id)).toHaveLength(4);
-    expect(rig.forms.get('buyer').fields[0]?.key).toBe('name');
+    expect(rig.callNotes.list(all.find((r) => r.number === 'YR-0148')!.id)).toHaveLength(3);
+    expect(rig.forms.get('buyer').fields[1]?.key).toBe('name');
     expect(rig.lists.all().map((l) => l.list.key)).toContain('stages');
   });
 
@@ -43,8 +43,10 @@ describe('requirements: list and search', () => {
     expect(rig.requirements.list({ search: 'karthik' }).map((r) => r.number)).toEqual(['YR-0148']);
     expect(rig.requirements.list({ search: 'yr-0151' })[0]?.name).toBe('Marudham Homes');
     expect(rig.requirements.list({ search: 'sholingan' }).length).toBeGreaterThan(1);
-    const dates = rig.requirements.list().map((r) => r.createdAt);
-    expect([...dates].sort().reverse()).toEqual(dates);
+    // The list runs from the highest record number down, as in the design.
+    const numbers = rig.requirements.list().map((r) => r.number);
+    expect(numbers.slice(0, 4)).toEqual(['YR-0152', 'YR-0151', 'YR-0150', 'YR-0149']);
+    expect([...numbers].sort().reverse()).toEqual(numbers);
   });
 });
 

@@ -1,7 +1,8 @@
 import type { FieldDefinition, FormDefinition, Party } from './types';
 
 // Field lists follow docs/01 section 5.1 and docs/03. Labels follow the Figma forms (1A, 1B, 1C).
-// Name is the locked first field on every form (docs/07 decision 5). The design shows it as the record title.
+// Name is a locked field on every form (docs/07 decision 5). In the design the party switch is the first row and the
+// Name row follows it (on the Builder form it is the "Builder" row). The Buyer and Seller designs show the name only as the page title.
 
 const partyField: FieldDefinition = {
   key: 'party',
@@ -103,8 +104,8 @@ const buyer: FormDefinition = {
   party: 'buyer',
   version: 1,
   fields: [
-    name('Name', 'shortText'),
     partyField,
+    name('Name', 'shortText'),
     location,
     gpsUrl,
     {
@@ -124,6 +125,7 @@ const buyer: FormDefinition = {
     {
       key: 'propertyType',
       label: 'Property type',
+      hint: 'Property',
       input: 'dropdown',
       listKey: 'propertyTypes',
       required: true,
@@ -136,6 +138,7 @@ const buyer: FormDefinition = {
     {
       key: 'size',
       label: 'Size',
+      hint: 'Size',
       input: 'dropdown',
       listKey: 'sizes',
       required: false,
@@ -148,6 +151,7 @@ const buyer: FormDefinition = {
     {
       key: 'budget',
       label: 'Budget',
+      hint: 'Budget',
       input: 'priceRange',
       required: true,
       shown: true,
@@ -165,13 +169,14 @@ const seller: FormDefinition = {
   party: 'seller',
   version: 1,
   fields: [
-    name('Name', 'shortText'),
     partyField,
+    name('Name', 'shortText'),
     location,
     gpsUrl,
     {
       key: 'propertyType',
       label: 'Property type',
+      hint: 'Property',
       input: 'dropdown',
       listKey: 'propertyTypes',
       required: true,
@@ -184,6 +189,7 @@ const seller: FormDefinition = {
     {
       key: 'size',
       label: 'Size',
+      hint: 'Size',
       input: 'dropdown',
       listKey: 'sizes',
       required: false,
@@ -197,7 +203,7 @@ const seller: FormDefinition = {
       key: 'askingPrice',
       label: 'Asking price',
       input: 'priceRange',
-      hint: 'Asking',
+      prefix: 'Asking',
       required: true,
       shown: true,
       group: 'property',
@@ -252,8 +258,8 @@ const builder: FormDefinition = {
   party: 'builder',
   version: 1,
   fields: [
-    name('Builder', 'autoMatch'),
     partyField,
+    name('Builder', 'autoMatch'),
     {
       key: 'project',
       label: 'Project',
@@ -268,6 +274,7 @@ const builder: FormDefinition = {
     {
       key: 'propertyType',
       label: 'Property type',
+      hint: 'Property',
       input: 'dropdown',
       listKey: 'propertyTypes',
       required: true,
@@ -280,6 +287,7 @@ const builder: FormDefinition = {
     {
       key: 'size',
       label: 'Size',
+      hint: 'Size',
       input: 'dropdown',
       listKey: 'sizes',
       required: false,

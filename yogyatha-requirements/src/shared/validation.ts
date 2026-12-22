@@ -19,6 +19,17 @@ export function mobileError(input: string, digits = 10): string | null {
   return `This number has only ${clean.length} digits. A mobile number needs ${digits}.`;
 }
 
+/** The link the Open map button opens, or null when the text is not a valid map link or coordinates. */
+export function mapUrl(input: string): string | null {
+  const text = input.trim();
+  if (!isValidMapLink(text)) return null;
+  if (/^-?\d/.test(text)) {
+    const [lat, lng] = text.split(',').map((p) => p.trim());
+    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  }
+  return new URL(text).toString();
+}
+
 /** A map link (https) or "lat, lng". */
 export function isValidMapLink(input: string): boolean {
   const text = input.trim();

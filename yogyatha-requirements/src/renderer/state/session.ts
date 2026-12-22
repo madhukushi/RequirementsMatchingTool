@@ -3,6 +3,7 @@ import { create } from 'zustand';
 export type Role = 'staff' | 'admin';
 
 export interface SessionUser {
+  id: string;
   name: string;
   team: string;
   role: Role;
@@ -20,8 +21,13 @@ interface SessionState {
 }
 
 /** Sample users from the design. Used by component tests. */
-export const demoStaff: SessionUser = { name: 'Priya S', team: 'Sales team', role: 'staff' };
-export const demoAdmin: SessionUser = { name: 'Admin', team: 'Managing director', role: 'admin' };
+export const demoStaff: SessionUser = { id: 'u-priya', name: 'Priya S', team: 'Sales team', role: 'staff' };
+export const demoAdmin: SessionUser = {
+  id: 'u-admin',
+  name: 'Admin',
+  team: 'Managing director',
+  role: 'admin',
+};
 
 export const useSession = create<SessionState>((set) => ({
   status: 'loading',
@@ -37,7 +43,12 @@ export const useSession = create<SessionState>((set) => ({
       else
         set({
           status: 'ready',
-          user: { name: res.data.user.name, team: res.data.user.team, role: res.data.role },
+          user: {
+            id: res.data.user.id,
+            name: res.data.user.name,
+            team: res.data.user.team,
+            role: res.data.role,
+          },
         });
     } catch {
       set({ status: 'error', error: 'The app could not reach its background service.' });
@@ -46,6 +57,14 @@ export const useSession = create<SessionState>((set) => ({
 
   async switchDemoUser(userId) {
     const res = await window.api.session.switchDemoUser(userId);
-    if (res.ok) set({ user: { name: res.data.user.name, team: res.data.user.team, role: res.data.role } });
+    if (res.ok)
+      set({
+        user: {
+          id: res.data.user.id,
+          name: res.data.user.name,
+          team: res.data.user.team,
+          role: res.data.role,
+        },
+      });
   },
 }));

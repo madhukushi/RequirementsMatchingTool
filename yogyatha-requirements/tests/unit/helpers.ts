@@ -97,3 +97,32 @@ export const newBuyerValues = (overrides: Record<string, unknown> = {}) => ({
   data: { propertyType: 'apartment', size: '3bhk', budget: { min: 9_000_000, max: 11_000_000 } },
   ...overrides,
 });
+
+const areas = ['Velachery', 'Adyar', 'Sholinganallur', 'Perungudi', 'Tambaram', 'Medavakkam', 'Pallikaranai'];
+const stages = ['new', 'called', 'siteVisit', 'negotiation', 'closed'];
+const parties = ['buyer', 'seller', 'builder'] as const;
+
+/** Adds `count` records straight into the local copy, the way a large first sync would. */
+export function addManyRecords(rig: Awaited<ReturnType<typeof makeBackendRig>>, count: number) {
+  for (let i = 0; i < count; i += 1) {
+    const n = 1000 + i;
+    const row: Requirement = {
+      id: `01J1${String(n).padStart(22, '0')}`,
+      version: 1,
+      createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(),
+      updatedAt: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(),
+      updatedBy: 'u-priya',
+      number: `YR-${String(n).padStart(4, '0')}`,
+      party: parties[i % 3] as Requirement['party'],
+      name: `Person ${i} Kumar`,
+      locationText: areas[i % areas.length] as string,
+      contact: `98400${String(i % 100000).padStart(5, '0')}`,
+      stage: stages[i % stages.length] as string,
+      waitingOn: 'team',
+      handledBy: ['u-priya', 'u-arun', 'u-divya'][i % 3] as string,
+      data: { propertyType: i % 2 ? 'apartment' : 'villa', size: '3bhk' },
+      formVersion: 1,
+    };
+    rig.cache.putFromRemote('requirements', row);
+  }
+}

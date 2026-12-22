@@ -1,7 +1,7 @@
 import { Lock, Plus, Users } from '../components/icons';
 import { Button } from '../components/Button';
 import { NavItem } from '../components/NavItem';
-import { routes } from '../routes';
+import { newPath, recordIdFromPath, routes } from '../routes';
 import { strings } from '../strings';
 import type { SessionUser } from '../state/session';
 import styles from './LeftNav.module.css';
@@ -28,7 +28,12 @@ export function LeftNav({ path, user, onNavigate }: LeftNavProps) {
 
   return (
     <nav className={styles.nav} aria-label={strings.nav.mainLabel}>
-      <Button variant="secondary" icon={Plus} className={styles.newButton} onClick={() => onNavigate('/new')}>
+      <Button
+        variant="secondary"
+        icon={Plus}
+        className={styles.newButton}
+        onClick={() => onNavigate(newPath)}
+      >
         {strings.nav.newRequirement}
       </Button>
 
@@ -39,7 +44,7 @@ export function LeftNav({ path, user, onNavigate }: LeftNavProps) {
               key={r.path}
               icon={r.icon}
               label={r.navLabel ?? r.title}
-              active={path === r.path}
+              active={path === r.path || (r.path === '/requirements' && recordIdFromPath(path) !== undefined)}
               {...link(r.path)}
             />
           ) : null,

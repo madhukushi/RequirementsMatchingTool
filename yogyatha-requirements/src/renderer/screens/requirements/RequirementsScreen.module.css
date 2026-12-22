@@ -1,0 +1,149 @@
+.screen {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px;
+}
+.filters {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.filters > [role='radiogroup'] {
+  flex: none;
+}
+.type,
+.place,
+.stage {
+  flex: none;
+}
+.type {
+  width: 180px;
+}
+.place {
+  width: 160px;
+}
+.stage {
+  width: 140px;
+}
+.search {
+  width: 240px;
+  margin-left: auto;
+}
+.partySegment {
+  min-width: 0;
+  padding: 0 18px;
+}
+.allOn {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+.notice {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-field);
+}
+.message {
+  color: var(--color-muted);
+}
+.footer {
+  flex: none;
+  margin: -4px 0 0;
+  color: var(--color-muted);
+}
+.emptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--color-muted);
+}
+
+/* Column widths follow the design (screen 2). The table uses fixed layout so rows keep their 58 px height while scrolling. */
+.colName {
+  width: 18.3%;
+}
+.colParty {
+  width: 8.2%;
+}
+.colRequirement {
+  width: 17.6%;
+}
+.colLocation {
+  width: 11.9%;
+}
+.colContact {
+  width: 12.8%;
+}
+.colStage {
+  width: 11.1%;
+}
+.colHandled {
+  width: 11.1%;
+}
+.colActions {
+  width: 112px;
+}
+.nameCell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.name,
+.number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.number {
+  color: var(--color-muted);
+}
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-field);
+}
+.iconButton:hover {
+  background: var(--color-canvas);
+}
+.iconButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.danger {
+  color: var(--color-danger);
+}
+.danger:hover {
+  background: var(--color-danger-soft);
+}

@@ -29,7 +29,6 @@ export const routes: readonly RouteDef[] = [
     navLabel: strings.nav.requirements,
     nav: true,
   },
-  { path: '/new', title: p.newRequirement.title, subtitle: ph(p.newRequirement.phase), phase: 3 },
   {
     path: '/workflow',
     title: p.workflow.title,
@@ -80,6 +79,14 @@ export const routes: readonly RouteDef[] = [
 
 export const defaultPath = '/requirements';
 export const designPath = '/design';
+export const newPath = '/new';
+const recordPrefix = '/requirement/';
+export const recordPath = (id: string) => `${recordPrefix}${id}`;
+/** The id in an address like /requirement/01J0..., or undefined for any other address. */
+export function recordIdFromPath(path: string): string | undefined {
+  const id = path.startsWith(recordPrefix) ? path.slice(recordPrefix.length) : '';
+  return /^[A-Za-z0-9_-]+$/.test(id) ? id : undefined;
+}
 
 export function findRoute(path: string): RouteDef | undefined {
   return routes.find((r) => r.path === path);

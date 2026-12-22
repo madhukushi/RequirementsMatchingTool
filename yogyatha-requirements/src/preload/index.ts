@@ -6,7 +6,7 @@ const call = (channel: string, arg?: unknown) => ipcRenderer.invoke(channel, arg
 
 // The only bridge between the renderer and the main process. Every call is validated again in the main process.
 const api: Api = {
-  app: { info: () => call(c.appInfo) },
+  app: { info: () => call(c.appInfo), openMap: (text) => call(c.openMap, text) },
   session: {
     current: () => call(c.session.current),
     users: () => call(c.session.users),
@@ -14,6 +14,8 @@ const api: Api = {
   },
   requirements: {
     list: (query) => call(c.requirements.list, query),
+    count: () => call(c.requirements.count),
+    relatedCounts: (id) => call(c.requirements.relatedCounts, id),
     get: (id) => call(c.requirements.get, id),
     drafts: () => call(c.requirements.drafts),
     saveDraft: (input) => call(c.requirements.saveDraft, input),
@@ -23,6 +25,13 @@ const api: Api = {
     restore: (id) => call(c.requirements.restore, id),
     listDeleted: () => call(c.requirements.listDeleted),
     purgeExpired: () => call(c.requirements.purgeExpired),
+  },
+  excel: {
+    chooseImport: () => call(c.excel.chooseImport),
+    previewImport: (input) => call(c.excel.previewImport, input),
+    runImport: (input) => call(c.excel.runImport, input),
+    saveImportErrors: (importId) => call(c.excel.saveImportErrors, importId),
+    exportList: (query) => call(c.excel.exportList, query),
   },
   callNotes: {
     list: (requirementId) => call(c.callNotes.list, requirementId),

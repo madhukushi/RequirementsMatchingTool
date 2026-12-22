@@ -7,6 +7,7 @@ import {
   waitingOnSchema,
   type RequirementDraft,
   type RequirementValues,
+  type RequirementValuesInput,
 } from '../../shared/schemas';
 import { normaliseText } from '../../shared/matching';
 import type { Party, Requirement } from '../../shared/types';
@@ -18,6 +19,9 @@ import { ServiceError } from './errors';
 import type { ListsService } from './ListsService';
 
 export const purgeAfterDays = 30;
+
+/** Rows added before the main process takes a breath during an import. */
+const importBatch = 100;
 
 export const requirementQuerySchema = z
   .object({
@@ -76,6 +80,34 @@ export interface DeletedRequirement {
 
 const dayMs = 24 * 60 * 60 * 1000;
 
+const numberOf = (r: Requirement) => Number.parseInt(r.number.slice(3), 10) || 0;
+
+/**
+ * The order of the list (screen 2): highest record number first, as in the design. A record that is not shared yet has
+ * no number, so it comes first, newest first.
+ */
+function newestFirst(a: Requirement, b: Requirement): number {
+  const pa = a.number.startsWith(provisionalNumberPrefix);
+  const pb = b.number.startsWith(provisionalNumberPrefix);
+  if (pa !== pb) return pa ? -1 : 1;
+  if (pa) return a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+  return numberOf(b) - numberOf(a);
+}
+
+/**
+ * The text a search looks in, worked out once per record. A saved record is a new object, so a changed record is never
+ * read from here by mistake. Without this a search over 20,000 records spent most of its time normalising text.
+ */
+const searchText = new WeakMap<Requirement, string>();
+function haystack(r: Requirement): string {
+  let text = searchText.get(r);
+  if (text === undefined) {
+    text = normaliseText(`${r.name} ${r.number} ${r.locationText} ${r.contact}`);
+    searchText.set(r, text);
+  }
+  return text;
+}
+
 export class RequirementsService {
   constructor(
     private readonly ctx: ServiceContext,
@@ -95,13 +127,9 @@ export class RequirementsService {
         if (q.waitingOn && r.waitingOn !== q.waitingOn) return false;
         if (q.locationId && r.locationId !== q.locationId) return false;
         if (q.propertyType && r.data['propertyType'] !== q.propertyType) return false;
-        if (needle) {
-          const hay = normaliseText(`${r.name} ${r.number} ${r.locationText} ${r.contact}`);
-          if (!hay.includes(needle)) return false;
-        }
-        return true;
+        return !needle || haystack(r).includes(needle);
       })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.number.localeCompare(a.number));
+      .sort(newestFirst);
   }
 
   /** The record, plus its draft on this PC if there is one. */
@@ -167,7 +195,7 @@ export class RequirementsService {
    * Save changes: writes the record to this PC and queues it for the shared database, then starts a sync.
    * Throws STALE when the record changed since the user opened it, unless `force` is set.
    */
-  saveChanges(input: unknown): Requirement {
+  saveChanges(input: unknown, opts: { bulk?: boolean } = {}): Requirement {
     const user = this.ctx.session.requireUser();
     const parsed = saveChangesSchema.safeParse(input);
     if (!parsed.success) {
@@ -223,23 +251,77 @@ export class RequirementsService {
         updatedAt: now,
         updatedBy: user.id,
         number: `${provisionalNumberPrefix}${id.slice(-4).toUpperCase()}`,
+        createdBy: user.id,
         ...this.fields(values, links),
         waitingOn: values.waitingOn ?? waitingOnForStage(stage),
         formVersion,
       });
       this.ctx.cache.createLocal('requirements', saved, now);
+      if (!opts.bulk) {
+        writeAudit(
+          this.ctx,
+          'create',
+          'requirements',
+          saved.id,
+          `Created ${saved.name} (waiting for a record number)`,
+        );
+      }
+    }
+
+    this.ctx.cache.deleteDraft('requirements', saved.id);
+    if (!opts.bulk) syncSoon(this.ctx);
+    return saved;
+  }
+
+  /** What a delete takes with it, for the confirmation: the record's live photos and call notes. */
+  relatedCounts(id: string): { photos: number; notes: number } {
+    this.ctx.session.requireUser();
+    const live = <T extends { requirementId: string }>(rows: T[]) =>
+      rows.filter((x) => x.requirementId === id).length;
+    return {
+      photos: live(this.ctx.cache.list('photos')),
+      notes: live(this.ctx.cache.list('callNotes')),
+    };
+  }
+
+  /** Live records in the shared database, for the "152 records" line under the page title. */
+  count(): number {
+    this.ctx.session.requireUser();
+    return this.ctx.cache.count('requirements');
+  }
+
+  /**
+   * Adds checked rows from an Excel file as new records. They go to the shared database like any other new record, and
+   * the audit log gets one line for the whole file instead of one per row.
+   * The rows are added in small batches with a pause between them, so a file of 20,000 rows does not freeze the window.
+   */
+  async importMany(rows: readonly RequirementValuesInput[], source: string): Promise<Requirement[]> {
+    this.ctx.session.requireUser();
+    const created: Requirement[] = [];
+    const release = this.ctx.engine.hold(); // no sync until every row is in
+    try {
+      for (let i = 0; i < rows.length; i += importBatch) {
+        const batch = rows.slice(i, i + importBatch);
+        // One commit to disk for the whole batch, instead of one per row.
+        this.ctx.cache.batch(() => {
+          for (const values of batch) created.push(this.saveChanges({ values }, { bulk: true }));
+        });
+        await new Promise<void>((resume) => setImmediate(resume));
+      }
+    } finally {
+      release();
+    }
+    if (created.length > 0) {
       writeAudit(
         this.ctx,
         'create',
         'requirements',
-        saved.id,
-        `Created ${saved.name} (waiting for a record number)`,
+        created[0]?.id ?? '',
+        `Imported ${created.length} requirements from ${source}`,
       );
+      syncSoon(this.ctx);
     }
-
-    this.ctx.cache.deleteDraft('requirements', saved.id);
-    syncSoon(this.ctx);
-    return saved;
+    return created;
   }
 
   /** Soft delete: the record is hidden and can be restored by an admin for 30 days. */

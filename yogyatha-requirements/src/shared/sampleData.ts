@@ -538,6 +538,7 @@ export function buildSampleData(): SampleData {
       updatedAt: created,
       updatedBy: `u-${r.addedBy ?? r.by}`,
       number: `YR-${String(r.n).padStart(4, '0')}`,
+      createdBy: `u-${r.addedBy ?? r.by}`,
       party: r.party,
       name: r.name,
       locationText: area?.label ?? r.area,
@@ -581,13 +582,12 @@ export function buildSampleData(): SampleData {
 
   const callNotes: CallNote[] = [
     // Karthik Raman (1A)
-    note(1, 148, 'buyer', '21', '04:00', 'priya', 'Asked if the builder can hold the price until Friday'),
     note(
       2,
       148,
       'builder',
       '20',
-      '11:15',
+      '10:45',
       'priya',
       'Marudham has two 3 BHK flats left, 4th and 7th floor. Can show both on Sunday morning.',
     ),

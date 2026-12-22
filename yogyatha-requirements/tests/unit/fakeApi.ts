@@ -1,0 +1,95 @@
+import { ZodError } from 'zod';
+import type { Api, IpcResult } from '../../src/shared/ipc';
+import { addNoteSchema, updateNoteSchema } from '../../src/main/services/CallNotesService';
+import { ServiceError } from '../../src/main/services/errors';
+import { importRequestSchema } from '../../src/main/services/ExcelService';
+import {
+  requirementQuerySchema,
+  saveChangesSchemaForIpc,
+  saveDraftSchema,
+} from '../../src/main/services/RequirementsService';
+import type { makeBackendRig } from './helpers';
+
+type Rig = Awaited<ReturnType<typeof makeBackendRig>>;
+
+async function wrap<T>(fn: () => T | Promise<T>): Promise<IpcResult<T>> {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (err) {
+    if (err instanceof ServiceError) return { ok: false, code: err.code, message: err.message };
+    if (err instanceof ZodError)
+      return { ok: false, code: 'VALIDATION', message: err.issues[0]?.message ?? 'invalid' };
+    throw err;
+  }
+}
+
+/**
+ * A window.api for component tests. It calls the real services on sample data and checks the input with the same
+ * Zod schemas as the IPC handlers, so a test sees the same results as the app.
+ */
+export function installFakeApi(rig: Rig) {
+  const opened: string[] = [];
+  /** Where the file pickers "save" and "open". Tests set these. */
+  const files: { import?: string; errors?: string; export?: string } = {};
+  const api = {
+    app: {
+      info: () => wrap(() => ({ name: 'test', version: '0', electron: '0', sqlite: '0' })),
+      openMap: (text: string) => wrap(() => (opened.push(text), null)),
+    },
+    session: {
+      current: () => wrap(() => rig.session.current()),
+      users: () => wrap(() => rig.session.users()),
+      switchDemoUser: (id: string) => wrap(() => rig.session.switchDemoUser(id)),
+    },
+    requirements: {
+      list: (q?: unknown) => wrap(() => rig.requirements.list(q)),
+      count: () => wrap(() => rig.requirements.count()),
+      relatedCounts: (id: string) => wrap(() => rig.requirements.relatedCounts(id)),
+      get: (id: string) => wrap(() => rig.requirements.get(id)),
+      drafts: () => wrap(() => rig.requirements.drafts()),
+      saveDraft: (x: unknown) => wrap(() => rig.requirements.saveDraft(saveDraftSchema.parse(x))),
+      discardDraft: (id: string) => wrap(() => (rig.requirements.discardDraft(id), null)),
+      saveChanges: (x: unknown) => wrap(() => rig.requirements.saveChanges(saveChangesSchemaForIpc.parse(x))),
+      softDelete: (id: string) => wrap(() => (rig.requirements.softDelete(id), null)),
+      restore: (id: string) => wrap(() => rig.requirements.restore(id)),
+      listDeleted: () => wrap(() => rig.requirements.listDeleted()),
+      purgeExpired: () => wrap(() => rig.requirements.purgeExpired()),
+    },
+    callNotes: {
+      list: (id: string) => wrap(() => rig.callNotes.list(id)),
+      add: (x: unknown) => wrap(() => rig.callNotes.add(addNoteSchema.parse(x))),
+      update: (x: unknown) => wrap(() => rig.callNotes.update(updateNoteSchema.parse(x))),
+      remove: (id: string) => wrap(() => (rig.callNotes.remove(id), null)),
+    },
+    lists: {
+      all: () => wrap(() => rig.lists.all()),
+      options: (key: string) => wrap(() => rig.lists.options(key)),
+      suggest: (x: { listKey: string; text: string; limit?: number }) =>
+        wrap(() => rig.lists.suggest(x.listKey, x.text, x.limit)),
+    },
+    forms: {
+      get: (party: 'buyer' | 'seller' | 'builder') => wrap(() => rig.forms.get(party)),
+    },
+    excel: {
+      chooseImport: () => wrap(async () => (files.import ? rig.excel.openImport(files.import) : null)),
+      previewImport: (x: unknown) => wrap(() => rig.excel.preview(importRequestSchema.parse(x))),
+      runImport: (x: unknown) => wrap(() => rig.excel.run(importRequestSchema.parse(x))),
+      saveImportErrors: (importId: string) =>
+        wrap(async () =>
+          files.errors ? { count: await rig.excel.writeErrorList(importId, files.errors) } : null,
+        ),
+      exportList: (q?: unknown) =>
+        wrap(async () =>
+          files.export
+            ? { count: await rig.excel.exportList(requirementQuerySchema.parse(q), files.export) }
+            : null,
+        ),
+    },
+    sync: {
+      status: () => wrap(() => rig.engine.status()),
+      onStatus: () => () => {},
+    },
+  };
+  (window as unknown as { api: unknown }).api = api as unknown as Api;
+  return { api, openedMaps: opened, files };
+}

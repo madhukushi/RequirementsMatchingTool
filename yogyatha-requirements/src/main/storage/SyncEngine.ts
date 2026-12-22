@@ -25,6 +25,9 @@ interface Options {
   onStatus?: (status: SyncStatus) => void;
 }
 
+/** Outbox entries pushed before the sync lets other work run. */
+const pushBurst = 100;
+
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -37,6 +40,9 @@ export class SyncEngine {
   private again = false;
   private last: SyncStatus = { kind: 'upToDate' };
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** While above zero, syncs wait. A large import holds the sync so the two do not compete for the same time. */
+  private holds = 0;
+  private owed = false;
   private readonly tables: readonly TableName[];
   private readonly now: () => Date;
 
@@ -70,6 +76,10 @@ export class SyncEngine {
    * while the first pass was in flight is pushed straight away instead of waiting for the next timer tick.
    */
   syncNow(): Promise<SyncStatus> {
+    if (this.holds > 0) {
+      this.owed = true;
+      return Promise.resolve(this.status());
+    }
     if (this.running) {
       this.again = true;
       return this.running;
@@ -80,6 +90,24 @@ export class SyncEngine {
       this.emit(this.last);
     });
     return this.running;
+  }
+
+  /**
+   * Pauses syncing until the returned function is called, then runs the sync that was asked for in the meantime.
+   * Used while thousands of records are being added, so one long push is not squeezed in between them.
+   */
+  hold(): () => void {
+    this.holds += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.holds -= 1;
+      if (this.holds === 0 && this.owed) {
+        this.owed = false;
+        void this.syncNow();
+      }
+    };
   }
 
   private async runUntilQuiet(): Promise<SyncStatus> {
@@ -150,7 +178,10 @@ export class SyncEngine {
 
     try {
       const blocked = new Set<string>();
+      let pushed = 0;
       for (const entry of this.cache.outbox()) {
+        // A long outbox is pushed in bursts, so the window can still repaint and answer clicks in between.
+        if (++pushed % pushBurst === 0) await new Promise<void>((resume) => setImmediate(resume));
         const key = `${entry.table}:${entry.recordId}`;
         if (blocked.has(key)) continue;
         if (entry.state === 'conflict') {

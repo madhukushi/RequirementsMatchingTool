@@ -14,7 +14,7 @@ export default defineConfig({
     lib: { entry: resolve(__dirname, 'src/main/index.ts'), formats: ['cjs'], fileName: () => 'index.js' },
     rollupOptions: {
       output: { codeSplitting: false },
-      external: ['electron', 'better-sqlite3', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)],
+      external: ['electron', 'better-sqlite3', 'exceljs', ...builtinModules, ...builtinModules.map((m) => `node:${m}`)],
     },
   },
 });

@@ -1,7 +1,8 @@
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import Database from 'better-sqlite3';
 import { appInfoSchema, type AppInfo, type IpcResult } from '../../shared/ipc';
 import { channels } from '../../shared/channels';
+import { mapUrl } from '../../shared/validation';
 
 function readSqliteVersion(): string {
   // In-memory database: proves the native module loads inside Electron.
@@ -31,5 +32,13 @@ export function registerAppHandlers(): void {
         message: err instanceof Error ? err.message : 'Unknown error',
       };
     }
+  });
+
+  ipcMain.handle(channels.openMap, async (_event, text: unknown): Promise<IpcResult<null>> => {
+    const url = typeof text === 'string' && text.length < 2000 ? mapUrl(text) : null;
+    if (!url)
+      return { ok: false, code: 'VALIDATION', message: 'Enter a map link or coordinates like 12.98, 80.21' };
+    await shell.openExternal(url);
+    return { ok: true, data: null };
   });
 }

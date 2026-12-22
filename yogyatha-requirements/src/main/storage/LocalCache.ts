@@ -102,6 +102,12 @@ function toOutbox(r: OutboxRow): OutboxEntry {
  * raises it by one when the edit is pushed. A record created on this PC has version 0 until it is shared.
  */
 export class LocalCache {
+  /**
+   * Parsed rows kept in memory, one map per table, filled the first time a table is listed. Parsing 20,000 rows from
+   * SQLite on every search took several hundred milliseconds, so lists read from here and every write updates it.
+   */
+  private readonly hot = new Map<TableName, Map<string, BaseRecord>>();
+
   private constructor(private readonly db: Database.Database) {}
 
   static open(path: string): LocalCache {
@@ -128,15 +134,29 @@ export class LocalCache {
     table: K,
     opts: { includeDeleted?: boolean; onlyDeleted?: boolean } = {},
   ): RecordByTable[K][] {
-    const where = opts.onlyDeleted
-      ? 'and deletedAt is not null'
-      : opts.includeDeleted
-        ? ''
-        : 'and deletedAt is null';
-    const rows = this.db
-      .prepare(`select body from records where tbl = ? ${where} order by updatedAt`)
-      .all(table) as RecordRow[];
-    return rows.map((r) => JSON.parse(r.body) as RecordByTable[K]);
+    const rows: RecordByTable[K][] = [];
+    for (const row of this.hotRows(table).values()) {
+      const deleted = row.deletedAt !== undefined;
+      if (opts.onlyDeleted ? deleted : opts.includeDeleted || !deleted) rows.push(row as RecordByTable[K]);
+    }
+    // Same order as the database query used to give: oldest change first.
+    return rows.sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : a.updatedAt > b.updatedAt ? 1 : 0));
+  }
+
+  private hotRows(table: TableName): Map<string, BaseRecord> {
+    let map = this.hot.get(table);
+    if (!map) {
+      const rows = this.db
+        .prepare('select body from records where tbl = ? order by rowid')
+        .all(table) as RecordRow[];
+      map = new Map();
+      for (const r of rows) {
+        const row = JSON.parse(r.body) as BaseRecord;
+        map.set(row.id, row);
+      }
+      this.hot.set(table, map);
+    }
+    return map;
   }
 
   count(table: TableName): number {
@@ -155,6 +175,7 @@ export class LocalCache {
            deletedAt = excluded.deletedAt, body = excluded.body`,
       )
       .run(table, row.id, row.version, row.updatedAt, row.deletedAt ?? null, JSON.stringify(row));
+    this.hot.get(table)?.set(row.id, row);
   }
 
   /** Stores a row that came from the shared database. Does not touch the outbox. */
@@ -169,6 +190,12 @@ export class LocalCache {
 
   removeRecord(table: TableName, id: string): void {
     this.db.prepare('delete from records where tbl = ? and id = ?').run(table, id);
+    this.hot.get(table)?.delete(id);
+  }
+
+  /** Runs several writes as one SQLite transaction: one commit to disk instead of one per write. */
+  batch<T>(work: () => T): T {
+    return this.db.transaction(work)();
   }
 
   // ---- local writes (record + outbox in one transaction) ----
