@@ -1,3 +1,5 @@
+import type { ImageTools } from '../photos/ImageTools';
+import type { PhotoStore } from '../photos/PhotoStore';
 import type { LocalCache } from '../storage/LocalCache';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import type { SyncEngine } from '../storage/SyncEngine';
@@ -12,6 +14,8 @@ export interface ServiceContext {
   clock: () => Date;
   newId: () => string;
   computerId: string;
+  /** Where photo files live on this PC, how thumbnails are made, and which uploads failed. Tests may leave it out. */
+  photos?: { store: PhotoStore; images: ImageTools; failures: Map<string, string> };
 }
 
 export const nowIso = (ctx: ServiceContext): string => ctx.clock().toISOString();

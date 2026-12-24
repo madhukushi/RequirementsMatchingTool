@@ -12,6 +12,8 @@ import type {
 } from './types';
 import type { RequirementDraft, RequirementValuesInput } from './schemas';
 import type { Suggestion } from './matching';
+import type { AddPhotosResult, PhotoImageKind, PhotoSkip, PhotoView } from './photos';
+import type { AttachResult, AttachStagedInput } from '../main/services/PhotosService';
 import type { AddNoteInput, UpdateNoteInput } from '../main/services/CallNotesService';
 import type { AddFieldInput, AdminForms, AdminFormView } from '../main/services/FormsService';
 import type { ListSummary, SuggestResult } from '../main/services/ListsService';
@@ -75,6 +77,12 @@ export type { FilesOverview, SetupStage, SetupStatus };
 export type { ConflictInfo, Resolution, RequirementQuery, RequirementDraft, RequirementValuesInput };
 
 /** The typed bridge exposed to the renderer as `window.api`. */
+/** A file dropped on the window: its name and contents. */
+export interface DroppedFile {
+  name: string;
+  data: Uint8Array;
+}
+
 export interface Api {
   app: {
     info(): R<AppInfo>;
@@ -144,6 +152,25 @@ export interface Api {
     add(input: AddNoteInput): R<CallNote>;
     update(input: UpdateNoteInput): R<CallNote>;
     remove(id: string): R<null>;
+  };
+
+  photos: {
+    list(requirementId: string): R<PhotoView[]>;
+    /** Opens the picker. null means the person closed it without choosing. */
+    choose(requirementId: string): R<AddPhotosResult | null>;
+    addDropped(requirementId: string, files: DroppedFile[]): R<AddPhotosResult>;
+    /** For a requirement that is not shared yet. `room` is how many more photos the form can take. */
+    chooseStaged(room: number): R<AddPhotosResult | null>;
+    stageDropped(files: DroppedFile[], room: number): R<AddPhotosResult>;
+    discardStaged(ids: string[]): R<null>;
+    attachStaged(input: AttachStagedInput): R<AttachResult>;
+    update(input: { id: string; caption: string }): R<PhotoView>;
+    remove(id: string): R<null>;
+    chooseReplacement(id: string): R<{ photo: PhotoView; skipped: PhotoSkip[] } | null>;
+    replaceDropped(id: string, file: DroppedFile): R<{ photo: PhotoView; skipped: PhotoSkip[] }>;
+    reorder(input: { requirementId: string; order: string[] }): R<PhotoView[]>;
+    image(id: string, kind: PhotoImageKind): R<{ dataUrl: string }>;
+    retry(): R<null>;
   };
 
   lists: {

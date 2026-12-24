@@ -11,6 +11,7 @@ import { GoogleHttp } from './google/GoogleHttp';
 import { googleSettings } from './google/googleSettings';
 import { SafeStorageTokenStore } from './google/electronTokenStore';
 import { registerHandlers } from './ipc/register';
+import { electronImageTools } from './photos/electronImageTools';
 import { ServiceError } from './services/errors';
 import { BrowserWindow } from 'electron';
 
@@ -82,6 +83,7 @@ export class Runtime {
         this.backend = await createBackend({
           dataDir: this.dataDir,
           onSyncStatus: (s) => this.broadcastSync(s),
+          images: electronImageTools,
         });
       } else if (status.stage === 'ready') {
         const config = this.connection.config();
@@ -89,6 +91,7 @@ export class Runtime {
           this.backend = await createBackend({
             dataDir: this.dataDir,
             onSyncStatus: (s) => this.broadcastSync(s),
+            images: electronImageTools,
             google: {
               adapter: this.connection.adapterFor(config),
               email: config.email,

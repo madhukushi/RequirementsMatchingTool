@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isProvisionalNumber } from '../../../shared/recordNumber';
 import type { Party, WaitingOn } from '../../../shared/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -12,6 +13,8 @@ import type { SessionUser } from '../../state/session';
 import { strings } from '../../strings';
 import { DeleteRequirementDialog } from '../requirements/DeleteRequirementDialog';
 import { CallNotesPanel } from './CallNotesPanel';
+import { PhotosPanel } from './PhotosPanel';
+import { usePhotos } from './usePhotos';
 import { recordPath } from '../../routes';
 import { shortDate } from './formatting';
 import { useRequirementForm } from './useRequirementForm';
@@ -33,6 +36,11 @@ const waitingOptions = (['team', 'customer', 'md', 'none'] as const).map((w) => 
 export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) {
   const f = useRequirementForm({ routeId: id, me, navigate });
   const [deleting, setDeleting] = useState(false);
+  const photos = usePhotos({
+    ...(f.record ? { requirementId: f.record.id } : {}),
+    pending: f.pendingPhotos,
+    setPending: f.setPendingPhotos,
+  });
 
   if (f.phase === 'loading') {
     return (
@@ -62,11 +70,16 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
   const record = f.record;
   const title = record?.name || strings.requirement.newTitle;
   const subtitle = record
-    ? strings.requirement.subtitle(
-        record.number,
-        shortDate(record.createdAt),
-        f.userName(record.createdBy ?? ''),
-      )
+    ? isProvisionalNumber(record.number)
+      ? strings.requirement.subtitleProvisional(
+          shortDate(record.createdAt),
+          f.userName(record.createdBy ?? ''),
+        )
+      : strings.requirement.subtitle(
+          record.number,
+          shortDate(record.createdAt),
+          f.userName(record.createdBy ?? ''),
+        )
     : strings.requirement.notSaved;
 
   const stageOptions = f.stages
@@ -149,6 +162,7 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
             onChange={f.setField}
             onBlur={f.blurField}
             autoFocusKey={f.isNew ? 'location' : undefined}
+            photos={<PhotosPanel photos={photos} name={title} />}
           />
         </section>
 

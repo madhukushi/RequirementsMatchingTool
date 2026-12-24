@@ -290,6 +290,19 @@ describe('conflict dialog', () => {
     expect(shared?.['stage']).toBe('called');
   });
 
+  it('says how many changes are still waiting when sync has a problem', async () => {
+    const rig = await makeBackendRig('u-priya');
+    installFakeApi(rig);
+    render(
+      <SyncDetailsDialog
+        open
+        sync={{ kind: 'problem', message: 'Google is busy.', waiting: 3 }}
+        onClose={() => undefined}
+      />,
+    );
+    expect(await screen.findByText('3 changes are waiting to be sent.')).toBeInTheDocument();
+  });
+
   it('with no conflicts it gives the plain reason and a Try again', async () => {
     const rig = await makeBackendRig('u-priya');
     installFakeApi(rig);

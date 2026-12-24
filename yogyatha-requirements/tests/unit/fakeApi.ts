@@ -12,6 +12,11 @@ import {
   renameOptionSchema,
   reorderSchema,
 } from '../../src/main/services/ListsAdminService';
+import {
+  attachStagedSchema,
+  reorderPhotosSchema,
+  type IncomingFile,
+} from '../../src/main/services/PhotosService';
 import { ServiceError } from '../../src/main/services/errors';
 import { importRequestSchema } from '../../src/main/services/ExcelService';
 import {
@@ -42,7 +47,7 @@ export function installFakeApi(rig: Rig) {
   const opened: string[] = [];
   const whatsApp: string[] = [];
   /** Where the file pickers "save" and "open". Tests set these. */
-  const files: { import?: string; errors?: string; export?: string } = {};
+  const files: { import?: string; errors?: string; export?: string; photos?: IncomingFile[] | null } = {};
   const api = {
     app: {
       info: () => wrap(() => ({ name: 'test', version: '0', electron: '0', sqlite: '0' })),
@@ -78,6 +83,27 @@ export function installFakeApi(rig: Rig) {
       add: (x: unknown) => wrap(() => rig.callNotes.add(addNoteSchema.parse(x))),
       update: (x: unknown) => wrap(() => rig.callNotes.update(updateNoteSchema.parse(x))),
       remove: (id: string) => wrap(() => (rig.callNotes.remove(id), null)),
+    },
+    photos: {
+      list: (id: string) => wrap(() => rig.photos.list(id)),
+      choose: (id: string) => wrap(() => (files.photos ? rig.photos.add(id, files.photos.splice(0)) : null)),
+      addDropped: (id: string, list: IncomingFile[]) => wrap(() => rig.photos.add(id, list)),
+      chooseStaged: (room: number) =>
+        wrap(() => (files.photos ? rig.photos.stage(files.photos.splice(0), room) : null)),
+      stageDropped: (list: IncomingFile[], room: number) => wrap(() => rig.photos.stage(list, room)),
+      discardStaged: (ids: string[]) => wrap(() => (rig.photos.discardStaged(ids), null)),
+      attachStaged: (x: unknown) => wrap(() => rig.photos.attachStaged(attachStagedSchema.parse(x))),
+      update: (x: unknown) => wrap(() => rig.photos.update(x)),
+      remove: (id: string) => wrap(() => (rig.photos.remove(id), null)),
+      chooseReplacement: (id: string) =>
+        wrap(() => {
+          const file = files.photos?.shift();
+          return file ? rig.photos.replace(id, file) : null;
+        }),
+      replaceDropped: (id: string, file: IncomingFile) => wrap(() => rig.photos.replace(id, file)),
+      reorder: (x: unknown) => wrap(() => rig.photos.reorder(reorderPhotosSchema.parse(x))),
+      image: (id: string, kind: 'thumb' | 'view') => wrap(() => rig.photos.image(id, kind)),
+      retry: () => wrap(() => (rig.photos.retry(), null)),
     },
     lists: {
       all: () => wrap(() => rig.lists.all()),

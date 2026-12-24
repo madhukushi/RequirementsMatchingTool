@@ -199,4 +199,5 @@ export type SyncStatus =
   | { kind: 'upToDate'; lastSyncedAt?: string }
   | { kind: 'syncing' }
   | { kind: 'offline'; waiting: number }
-  | { kind: 'problem'; message: string };
+  /** `waiting` is how many changes have not reached the shared database yet. */
+  | { kind: 'problem'; message: string; waiting?: number };

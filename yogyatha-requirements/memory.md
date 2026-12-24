@@ -35,11 +35,17 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Docs updated: docs/03 (new fields), docs/06 (build order), docs/07 section F.
 - Checks: lint clean, typecheck clean, 213 unit tests pass, all 8 e2e tests pass.
 
+## Phase 6 status
+
+- Built: photos on the form (two thumbnails, caption, edit and delete icons, drop box, Add and View photos), photo viewer (screen 9) with Replace, Delete, Add photos and reorder, upload queue with Retry, photos on a new requirement kept with the draft. Decisions in docs/07 section I.
+- Checks: lint, typecheck, prettier clean; 374 unit tests; build ok; 14 of 14 e2e tests pass (real Electron thumbnails, EXIF turning, restart).
+- Screenshots compared with Figma 9 and 1A (`.shots/9-photo-viewer.png`, `.shots/1A-photos-row.png`, written by `tests/e2e/photos.spec.ts`).
+
 ## Pending
 
-1. Owner approval of Phase 10 (built, not committed). Phase 5 is committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
-2. Next phase by the new order: Phase 10 (Google Sheets, sign-in, Files and sync), then 6, 7, 8, 9, 11.
-3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 06 and 07 of the app.
+1. Owner approval of Phase 6 (built, not committed). Phase 10 and the kit docs are committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+2. Next phase by the new order: 7, 8, 9, 11.
+3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 04, 06 and 07 of the app (Phase 6 changes).
 4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
 5. New fields (`followUpOn`, `importId`, `importFile`) need columns in the Google Sheet when the Sheets adapter is built.
 
@@ -50,7 +56,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Location column shows the area only, without the city.
 - Requirement column text is built from the record's own fields, so wording differs from the sample text in the design.
 - View and Edit both open the form.
-- Photo count shows 0 until Phase 6.
+- Photo count in the delete dialog was 0 until Phase 6 (now real).
 - Party filter uses party colours when a party is chosen.
 - Sample data has 30 records, not 152.
 - Added `exceljs` (it is in the docs/04 stack).
@@ -61,8 +67,8 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phases 6, 7, 8, 9, 11: not started. Phase 10 is built and awaiting approval.
-- Photos and files (Phase 6), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
+- Phases 7, 8, 9, 11: not started. Phase 6 is built and awaiting approval.
+- Files (Phase 9), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep
 

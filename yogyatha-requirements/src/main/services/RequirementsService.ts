@@ -235,6 +235,11 @@ export class RequirementsService {
 
   discardDraft(id: string): void {
     this.ctx.session.requireUser();
+    // Pictures added to the form but never shared go with the draft.
+    const draft = requirementDraftSchema.safeParse(this.ctx.cache.getDraft('requirements', id)?.body);
+    if (draft.success)
+      for (const p of draft.data.pendingPhotos ?? [])
+        if (!this.ctx.cache.get('photos', p.id)) this.ctx.photos?.store.remove(p.id);
     this.ctx.cache.deleteDraft('requirements', id);
   }
 
@@ -555,7 +560,8 @@ export class RequirementsService {
           .list('photos', { includeDeleted: true })
           .filter((p) => p.requirementId === req.id);
         for (const photo of photos) {
-          await this.ctx.adapter.deleteFile(photo.driveFileId);
+          if (photo.driveFileId) await this.ctx.adapter.deleteFile(photo.driveFileId);
+          this.ctx.photos?.store.remove(photo.id);
           if (photo.thumbDriveFileId) await this.ctx.adapter.deleteFile(photo.thumbDriveFileId);
           await this.ctx.adapter.purge('photos', photo.id);
           this.ctx.cache.removeRecord('photos', photo.id);

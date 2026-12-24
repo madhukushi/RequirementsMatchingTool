@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ImportFileInfo } from '../../../shared/ipc';
+import { isProvisionalNumber } from '../../../shared/recordNumber';
 import { requirementSummary } from '../../../shared/summary';
 import type { Requirement } from '../../../shared/types';
 import { formatMobile } from '../../../shared/validation';
@@ -22,6 +23,9 @@ import { ImportDialog } from './ImportDialog';
 import { PartyFilter } from './PartyFilter';
 import { hasFilters, queryOf, useRequirementList } from './useRequirementList';
 import styles from './RequirementsScreen.module.css';
+
+/** The Waiting on choices on the list. "Nobody" is left out: those records need no one. */
+const waitingChoices = ['team', 'customer', 'md'] as const;
 
 /** The list shows the area on its own ("Velachery"). The form and the search keep the full text ("Velachery, Chennai"). */
 const areaName = (text: string) => text.split(',')[0]?.trim() ?? text;
@@ -81,7 +85,16 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
           <div className={styles.nameCell}>
             <span className={`${styles.name} text-body-strong`}>{r.name}</span>
             <span className={styles.metaLine}>
-              <span className={`${styles.number} text-small`}>{r.number}</span>
+              {isProvisionalNumber(r.number) ? (
+                <span
+                  className={`${styles.number} ${styles.provisional} text-small`}
+                  title={strings.list.provisionalHint}
+                >
+                  {strings.list.provisionalNumber}
+                </span>
+              ) : (
+                <span className={`${styles.number} text-small`}>{r.number}</span>
+              )}
               {r.followUpOn && r.waitingOn !== 'none' && (
                 <span
                   className={`${styles.followUp} ${r.followUpOn < today ? styles.overdue : ''} text-small`}
@@ -342,6 +355,16 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
             selected={filters.followUp === 'overdue'}
             onToggle={(on) => list.change({ followUp: on ? 'overdue' : '', handledBy: on ? me.id : '' })}
           />
+          {/* The Waiting on choices have no Figma design. They use the existing Chip. */}
+          <span className={`${styles.stripLabel} text-small-strong`}>{strings.list.waitingOnFilter}</span>
+          {waitingChoices.map((w) => (
+            <Chip
+              key={w}
+              label={strings.requirement.waitingOptions[w]}
+              selected={filters.waitingOn === w}
+              onToggle={(on) => list.change({ waitingOn: on ? w : '' })}
+            />
+          ))}
         </div>
 
         {notice && (

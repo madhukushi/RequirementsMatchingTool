@@ -113,6 +113,9 @@ export interface StorageAdapter {
 - Find rows by `id` using a cached index (`id` to row number). Rebuild the index on every full pull. Write rows by looking up the current row number again just before writing.
 - Updating a row: read it, compare `version`, write version + 1. Use a short retry (three tries, growing wait) when the API says the quota is exceeded.
 - Photos go to Google Drive in `Yogyatha/Photos/<record number>/`. Keep a small thumbnail beside the original.
+- On this PC the files live in `photos/` (demo) or `photos-<sheet>/` next to the local database (`PhotoStore`, named by photo id). A photo shows from there first, so it works offline. A picture added on another computer is downloaded into the same folder the first time it is opened.
+- Thumbnails (312 by 208 JPEG, cut to the box shape, turned by the picture's EXIF note) are made in the main process (`electronImageTools`). The renderer gets pictures as data URLs through `photos.image`, never a path.
+- The sync engine has two hooks for this: `prepare` uploads a new photo's files before its row is sent (a photo is never batched), and `afterDelete` removes the files of a deleted photo.
 - JSON columns (`data`, `published`, `draft`, `aliases`, `meta`) are stored as text. Values are written as they are (`RAW`), so a phone number stays text and `=SUM(...)` is never run.
 - A new field on a record adds a column to the header, so new fields such as `followUpOn` need no change to the Sheet by hand. Columns the app does not know are left alone.
 - Two extra tabs: `Computers` (one row per computer, updated at most every 5 minutes) and `Settings` (`folderId`, so a second computer finds the Drive folder from the Sheet link).

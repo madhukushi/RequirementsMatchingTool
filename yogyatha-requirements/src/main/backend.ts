@@ -3,7 +3,10 @@ import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { ulid } from 'ulid';
 import type { ComputerInfo, SyncStatus } from '../shared/types';
+import { plainImageTools, type ImageTools } from './photos/ImageTools';
+import { PhotoStore } from './photos/PhotoStore';
 import { createServices, type Services } from './services';
+import { photoSyncHooks } from './services/PhotosService';
 import type { ServiceContext } from './services/context';
 import { SessionService } from './services/SessionService';
 import { LocalCache } from './storage/LocalCache';
@@ -50,6 +53,8 @@ interface Options {
   demoUserId?: string;
   /** Use the shared Google Sheet instead of the sample data. */
   google?: GoogleMode;
+  /** Makes photo thumbnails. The app passes the Electron one. Tests can leave it out. */
+  images?: ImageTools;
 }
 
 /**
@@ -91,7 +96,13 @@ export async function createBackend(options: Options): Promise<Backend> {
     timer = setTimeout(save, 200);
   };
 
-  const engine = new SyncEngine(cache, adapter, { onStatus: onSyncStatus });
+  const photoFiles = photoSyncHooks({ cache, adapter, store: new PhotoStore(join(dataDir, 'photos')) });
+  const engine = new SyncEngine(cache, adapter, {
+    onStatus: onSyncStatus,
+    prepare: photoFiles.prepare,
+    prepareTables: photoFiles.prepareTables,
+    afterDelete: photoFiles.afterDelete,
+  });
   await engine.syncNow();
   engine.start();
 
@@ -104,6 +115,11 @@ export async function createBackend(options: Options): Promise<Backend> {
     clock: () => new Date(),
     newId: () => ulid(),
     computerId: computerName(),
+    photos: {
+      store: new PhotoStore(join(dataDir, 'photos')),
+      images: options.images ?? plainImageTools,
+      failures: photoFiles.failures,
+    },
   };
 
   return {
@@ -134,7 +150,7 @@ const userForEmail = (cache: LocalCache, email: string) =>
  * The role comes from the Users tab by email (docs/07 decision 2). A person who is not on it gets no access.
  */
 async function createGoogleBackend(
-  { dataDir, onSyncStatus }: Options,
+  { dataDir, onSyncStatus, images }: Options,
   { adapter, email, dbName, appVersion }: GoogleMode,
 ): Promise<Backend> {
   const cache = LocalCache.open(join(dataDir, dbName));
@@ -152,7 +168,13 @@ async function createGoogleBackend(
     fileTypes: [],
     fileCount: 0,
   });
+  // Each shared Sheet keeps its own photo folder on this PC, next to its own local database.
+  const photoStore = new PhotoStore(join(dataDir, `photos-${dbName.replace(/\.db$/, '')}`));
+  const photoFiles = photoSyncHooks({ cache, adapter, store: photoStore });
   const engine = new SyncEngine(cache, adapter, {
+    prepare: photoFiles.prepare,
+    prepareTables: photoFiles.prepareTables,
+    afterDelete: photoFiles.afterDelete,
     onStatus: (status) => {
       onSyncStatus(status);
       // Tell the shared database this computer is alive. A failure here must never disturb the person.
@@ -186,6 +208,7 @@ async function createGoogleBackend(
     clock: () => new Date(),
     newId: () => ulid(),
     computerId,
+    photos: { store: photoStore, images: images ?? plainImageTools, failures: photoFiles.failures },
   };
   return {
     services: createServices(ctx),

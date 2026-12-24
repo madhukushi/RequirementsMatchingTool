@@ -136,6 +136,36 @@ describe('two computers on one Sheet', () => {
     expect(b.engine.conflicts()).toHaveLength(0);
   });
 
+  it('a photo added on one computer is uploaded to Drive and opens on the other, and a delete removes the file', async () => {
+    const { fake, a, b } = await twoComputers();
+    const saved = a.services.requirements.saveChanges({ values: newBuyerValues() });
+    await a.engine.syncNow();
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40, 9)]);
+    const { added } = a.services.photos.add(saved.id, [{ name: 'Front view.jpg', data: jpeg }]);
+    const id = added[0]?.id ?? '';
+    await a.engine.syncNow();
+
+    const row = a.ctx.cache.get('photos', id);
+    expect(row?.driveFileId).toBeTruthy();
+    const inDrive = [...fake.files.values()].find((f) => f.id === row?.driveFileId);
+    expect(inDrive?.name).toBe(`${id}.jpg`);
+    expect(inDrive?.data.equals(jpeg)).toBe(true);
+
+    await b.engine.syncNow();
+    expect(b.services.photos.list(saved.id).map((p) => [p.caption, p.status])).toEqual([
+      ['Front view', 'ready'],
+    ]);
+    // B has no copy of the picture yet. It is fetched from Drive the first time it is opened.
+    expect(b.ctx.photos?.store.has(id)).toBe(false);
+    const opened = await b.services.photos.image(id, 'view');
+    expect(opened.dataUrl).toContain(jpeg.toString('base64'));
+    expect(b.ctx.photos?.store.has(id)).toBe(true);
+
+    b.services.photos.remove(id);
+    await b.engine.syncNow();
+    expect([...fake.files.values()].some((f) => f.id === row?.driveFileId)).toBe(false);
+  });
+
   it('works offline, shows how many changes are waiting, and catches up afterwards', async () => {
     const { fake, a, b } = await twoComputers();
     fake.offline = true;

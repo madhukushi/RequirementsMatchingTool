@@ -126,7 +126,10 @@ export function SyncDetailsDialog({ open, sync, onClose }: Props) {
           onResolve={(r) => void resolve(first, r)}
         />
       ) : (
-        <p role="status">{reason}</p>
+        <>
+          <p role="status">{reason}</p>
+          {sync.kind === 'problem' && !!sync.waiting && <p>{t.waiting(sync.waiting)}</p>}
+        </>
       )}
     </Dialog>
   );

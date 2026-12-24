@@ -114,6 +114,9 @@
 .number {
   color: var(--color-muted);
 }
+.provisional {
+  font-style: italic;
+}
 .clamp {
   display: -webkit-box;
   overflow: hidden;
@@ -157,6 +160,9 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
+}
+.stripLabel {
+  margin-left: 16px;
 }
 .followUp {
   overflow: hidden;

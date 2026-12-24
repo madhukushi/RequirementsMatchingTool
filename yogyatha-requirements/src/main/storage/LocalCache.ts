@@ -297,6 +297,14 @@ export class LocalCache {
     return !!this.db.prepare('select 1 from outbox where tbl = ? and recordId = ?').get(table, recordId);
   }
 
+  /** The queued entry for one record, if any. The most recent one when there are several. */
+  pendingEntry(table: TableName, recordId: string): OutboxEntry | null {
+    const r = this.db
+      .prepare('select * from outbox where tbl = ? and recordId = ? order by seq desc limit 1')
+      .get(table, recordId) as OutboxRow | undefined;
+    return r ? toOutbox(r) : null;
+  }
+
   removeOutbox(seq: number): void {
     this.db.prepare('delete from outbox where seq = ?').run(seq);
   }

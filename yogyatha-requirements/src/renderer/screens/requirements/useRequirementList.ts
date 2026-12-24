@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FieldDefinition, ListOptionRecord, Requirement, UserRecord } from '../../../shared/types';
+import type {
+  FieldDefinition,
+  ListOptionRecord,
+  Requirement,
+  UserRecord,
+  WaitingOn,
+} from '../../../shared/types';
 import type { LabelOf } from '../../../shared/summary';
 import type { PartyChoice } from './PartyFilter';
 
@@ -13,6 +19,8 @@ export interface ListFilters {
   followUp: '' | 'today' | 'overdue';
   /** Only records handled by this person (set by the "My follow-ups" choices). */
   handledBy: string;
+  /** Only records waiting on this person or group. Starts fresh each visit. */
+  waitingOn: '' | Exclude<WaitingOn, 'none'>;
 }
 
 export const noFilters: ListFilters = {
@@ -23,10 +31,19 @@ export const noFilters: ListFilters = {
   search: '',
   followUp: '',
   handledBy: '',
+  waitingOn: '',
 };
 export const hasFilters = (f: ListFilters) =>
   f.party !== 'all' ||
-  !!(f.propertyType || f.locationId || f.stage || f.search.trim() || f.followUp || f.handledBy);
+  !!(
+    f.propertyType ||
+    f.locationId ||
+    f.stage ||
+    f.search.trim() ||
+    f.followUp ||
+    f.handledBy ||
+    f.waitingOn
+  );
 
 /**
  * The party, property type, location and stage choices are kept for the next visit, one set per person on this PC.
@@ -65,6 +82,7 @@ export function queryOf(f: ListFilters) {
     ...(f.search.trim() ? { search: f.search.trim() } : {}),
     ...(f.followUp ? { followUp: f.followUp } : {}),
     ...(f.handledBy ? { handledBy: f.handledBy } : {}),
+    ...(f.waitingOn ? { waitingOn: f.waitingOn } : {}),
   };
 }
 

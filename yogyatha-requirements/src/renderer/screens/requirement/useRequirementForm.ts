@@ -27,6 +27,7 @@ import type { SessionUser } from '../../state/session';
 import { strings } from '../../strings';
 import type { NoteView } from './CallNotesPanel';
 import { shortTime } from './formatting';
+import type { StagedPhoto } from './usePhotos';
 
 export interface Notice {
   kind: 'ok' | 'error';
@@ -99,6 +100,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
   const [notes, setNotes] = useState<CallNote[]>([]);
   const [notesError, setNotesError] = useState<string | undefined>();
   const [pendingNotes, setPendingNotes] = useState<PendingNote[]>([]);
+  const [pendingPhotos, setPendingPhotos] = useState<StagedPhoto[]>([]);
 
   const form = forms[party];
   const record = opened?.requirement ?? null;
@@ -208,6 +210,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
           followUpOn: flat.followUpOn ?? '',
         });
         setPendingNotes(op?.draft?.values.pendingNotes ?? []);
+        setPendingPhotos(op?.draft?.values.pendingPhotos ?? []);
         setNotes(notesRes?.ok ? notesRes.data : []);
         setNotesError(notesRes && !notesRes.ok ? strings.notes.loadFailed : undefined);
         setTouched(new Set());
@@ -312,6 +315,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
       const values: RequirementDraft = {
         ...currentValues(form, party),
         ...(pendingNotes.length > 0 ? { pendingNotes } : {}),
+        ...(pendingPhotos.length > 0 ? { pendingPhotos } : {}),
       };
       const res = await window.api.requirements.saveDraft({ ...(routeId ? { id: routeId } : {}), values });
       if (!res.ok) {
@@ -332,7 +336,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
     } finally {
       setBusy(false);
     }
-  }, [form, party, currentValues, pendingNotes, routeId, navigate]);
+  }, [form, party, currentValues, pendingNotes, pendingPhotos, routeId, navigate]);
 
   const saveChanges = useCallback(
     async (force = false, baseVersionOverride?: number) => {
@@ -381,10 +385,21 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
           });
           if (!added.ok) failed.push(n);
         }
+        // Pictures added before the record was shared become its photos now.
+        let photosFailed = false;
+        if (pendingPhotos.length > 0) {
+          const attached = await window.api.photos.attachStaged({
+            requirementId: saved.id,
+            photos: pendingPhotos,
+          });
+          photosFailed = !attached.ok || attached.data.failed.length > 0;
+        }
         const message: Notice =
           failed.length > 0
             ? { kind: 'error', text: strings.notes.saveFailed }
-            : { kind: 'ok', text: strings.requirement.savedShared };
+            : photosFailed
+              ? { kind: 'error', text: strings.photos.saveFailed }
+              : { kind: 'ok', text: strings.requirement.savedShared };
         if (routeId !== saved.id) {
           carried = message;
           navigate(`/requirement/${saved.id}`, { replace: true });
@@ -396,7 +411,19 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
         setBusy(false);
       }
     },
-    [form, state, opened, record, routeId, currentValues, party, pendingNotes, me.id, navigate],
+    [
+      form,
+      state,
+      opened,
+      record,
+      routeId,
+      currentValues,
+      party,
+      pendingNotes,
+      pendingPhotos,
+      me.id,
+      navigate,
+    ],
   );
 
   // ---- call notes ----
@@ -502,6 +529,8 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
     notes: noteViews,
     notesError,
     notesPending: !record,
+    pendingPhotos,
+    setPendingPhotos,
     setField,
     blurField,
     changeParty,

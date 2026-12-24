@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { ListOptionRecord } from '../../shared/types';
 import type { FieldDefinition, FormDefinition, Party } from '../../shared/types';
 import { mapUrl } from '../../shared/validation';
@@ -29,6 +29,8 @@ interface FormRendererProps {
   onBlur: (key: string) => void;
   /** The field that takes focus when the form opens. */
   autoFocusKey?: string;
+  /** The working Photos row. Without it the row is the empty one from the design, as in the admin preview. */
+  photos?: ReactNode;
 }
 
 /** Draws any form definition. Every input type from docs/03 has a control here. */
@@ -42,6 +44,7 @@ export function FormRenderer({
   onChange,
   onBlur,
   autoFocusKey,
+  photos,
 }: FormRendererProps) {
   const rows = useMemo(() => toRows(form.fields.filter((f) => f.shown)), [form]);
 
@@ -78,6 +81,7 @@ export function FormRenderer({
                       onChange={(v) => onChange(f.key, v)}
                       onBlur={() => onBlur(f.key)}
                       autoFocus={autoFocusKey === f.key}
+                      photos={photos}
                     />
                   </div>
                 );
@@ -102,6 +106,7 @@ interface ControlProps {
   onChange: (value: FieldValue) => void;
   onBlur: () => void;
   autoFocus: boolean;
+  photos?: ReactNode;
 }
 
 function Control({
@@ -115,6 +120,7 @@ function Control({
   onChange,
   onBlur,
   autoFocus,
+  photos,
 }: ControlProps) {
   const text = typeof value === 'string' ? value : '';
   const id = `field-${f.key}`;
@@ -269,7 +275,7 @@ function Control({
       return <FileRow value={value} />;
 
     case 'photos':
-      return <PhotosArea />;
+      return photos ?? <PhotosArea />;
 
     default:
       return (
@@ -362,7 +368,7 @@ function FileRow({ value }: { value: FieldValue }) {
   );
 }
 
-/** The empty Photos box from screen 7. Adding and viewing photos is built in phase 6. */
+/** The empty Photos box from screen 7, for places where nothing can be added (the admin preview). */
 function PhotosArea() {
   return (
     <div className={styles.photos}>
@@ -371,10 +377,10 @@ function PhotosArea() {
         <span className="text-body">{strings.form.photosDrop}</span>
       </div>
       <div className={styles.photoButtons}>
-        <Button variant="secondary" icon={ImagePlus} disabled title={strings.form.photosLater}>
+        <Button variant="secondary" icon={ImagePlus} disabled>
           {strings.form.addPhotos}
         </Button>
-        <Button variant="secondary" icon={Eye} disabled title={strings.form.photosLater}>
+        <Button variant="secondary" icon={Eye} disabled>
           {strings.form.viewPhotos}
         </Button>
       </div>

@@ -1,4 +1,10 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ulid } from 'ulid';
+import { plainImageTools } from '../../src/main/photos/ImageTools';
+import { PhotoStore } from '../../src/main/photos/PhotoStore';
+import { photoSyncHooks } from '../../src/main/services/PhotosService';
 import type { Requirement } from '../../src/shared/types';
 import { LocalCache } from '../../src/main/storage/LocalCache';
 import { MemoryAdapter } from '../../src/main/storage/MemoryAdapter';
@@ -58,7 +64,14 @@ export async function makeBackendRig(startUser = 'u-priya') {
   const adapter = new MemoryAdapter(clock);
   await seedDemo(adapter);
   const cache = LocalCache.open(':memory:');
-  const engine = new SyncEngine(cache, adapter, { now: clock });
+  const photoStore = new PhotoStore(mkdtempSync(join(tmpdir(), 'yogyatha-photos-test-')));
+  const photoFiles = photoSyncHooks({ cache, adapter, store: photoStore });
+  const engine = new SyncEngine(cache, adapter, {
+    now: clock,
+    prepare: photoFiles.prepare,
+    prepareTables: photoFiles.prepareTables,
+    afterDelete: photoFiles.afterDelete,
+  });
   await engine.syncNow();
   const session = new SessionService(cache, startUser, true);
   let counter = 0;
@@ -70,11 +83,13 @@ export async function makeBackendRig(startUser = 'u-priya') {
     clock,
     newId: () => ulid(t + ++counter),
     computerId: 'test-pc',
+    photos: { store: photoStore, images: plainImageTools, failures: photoFiles.failures },
   };
   const services = createServices(ctx);
   return {
     ...services,
     ctx,
+    photoStore,
     cache,
     engine,
     adapter,

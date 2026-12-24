@@ -607,3 +607,30 @@ describe('Import: duplicates and undo', () => {
     expect(rig.requirements.list({ search: 'Listed Import' })).toHaveLength(0);
   });
 });
+
+describe('Waiting on and provisional numbers', () => {
+  it('filters the list by who the record is waiting on', async () => {
+    const { rig } = await openList();
+    const expected = rig.requirements.list({ waitingOn: 'customer' });
+    expect(expected.length).toBeGreaterThan(0);
+    const all = dataRows().length;
+    const chip = screen.getByRole('button', { name: 'Customer' });
+    fireEvent.click(chip);
+    await waitFor(() => expect(footer()).toContain(`of ${expected.length}.`));
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    expect(dataRows().length).toBeLessThanOrEqual(all);
+
+    fireEvent.click(chip);
+    await waitFor(() => expect(footer()).not.toContain(`of ${expected.length}.`));
+  });
+
+  it('shows a record that is not shared yet as New, with a hint, not as a number to copy', async () => {
+    await openList(false, (rig) => {
+      rig.requirements.saveChanges({ values: newBuyerValues({ name: 'Offline Olivia' }) });
+    });
+    const row = rowFor('Offline Olivia');
+    const tag = within(row).getByTitle('Number given when saved to the shared database');
+    expect(tag).toHaveTextContent('New');
+    expect(within(row).queryByText(/YR-new-/)).not.toBeInTheDocument();
+  });
+});

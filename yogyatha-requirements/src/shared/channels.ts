@@ -36,6 +36,24 @@ export const channels = {
     update: 'callNotes:update',
     remove: 'callNotes:remove',
   },
+  photos: {
+    list: 'photos:list',
+    /** Opens the system picker in the main process, then adds the pictures. */
+    choose: 'photos:choose',
+    /** Pictures dropped on the window. The file contents are sent, never a path. */
+    addDropped: 'photos:addDropped',
+    chooseStaged: 'photos:chooseStaged',
+    stageDropped: 'photos:stageDropped',
+    discardStaged: 'photos:discardStaged',
+    attachStaged: 'photos:attachStaged',
+    update: 'photos:update',
+    remove: 'photos:remove',
+    chooseReplacement: 'photos:chooseReplacement',
+    replaceDropped: 'photos:replaceDropped',
+    reorder: 'photos:reorder',
+    image: 'photos:image',
+    retry: 'photos:retry',
+  },
   lists: {
     all: 'lists:all',
     options: 'lists:options',

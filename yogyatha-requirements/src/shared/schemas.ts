@@ -116,6 +116,8 @@ export const requirementDraftSchema = z.object({
   pendingNotes: z
     .array(z.object({ callWith: partySchema, body: z.string(), notedAt: z.string() }))
     .optional(),
+  /** Pictures added to a record that is not saved yet. Their files wait on this PC. They become photos when the record is shared. */
+  pendingPhotos: z.array(z.object({ id: z.string(), caption: z.string() })).optional(),
 });
 export type RequirementDraft = z.infer<typeof requirementDraftSchema>;
 

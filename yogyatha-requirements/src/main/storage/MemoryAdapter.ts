@@ -216,6 +216,11 @@ export class MemoryAdapter implements StorageAdapter {
     return Buffer.from(f.data);
   }
 
+  /** Test helper: the ids of the files that are stored. */
+  fileIds(): string[] {
+    return [...this.files.keys()];
+  }
+
   async deleteFile(fileId: string): Promise<void> {
     this.guard();
     this.files.delete(fileId);

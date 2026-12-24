@@ -76,4 +76,4 @@ export interface StorageAdapter {
   deleteFile(fileId: string): Promise<void>;
 }
 
-export const provisionalNumberPrefix = 'YR-new-';
+export { provisionalNumberPrefix } from '../../shared/recordNumber';

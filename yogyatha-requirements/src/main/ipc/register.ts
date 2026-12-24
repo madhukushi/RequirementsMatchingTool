@@ -23,6 +23,7 @@ import type { Services } from '../services';
 import type { SessionService } from '../services/SessionService';
 import type { SyncEngine } from '../storage/SyncEngine';
 import { registerExcelHandlers } from './excel';
+import { registerPhotoHandlers } from './photos';
 import { handle } from './handle';
 
 const id = z.string().min(1);
@@ -67,6 +68,7 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   });
 
   registerExcelHandlers(services.excel);
+  registerPhotoHandlers(services.photos);
 
   const n = services.callNotes;
   handle(c.callNotes.list, id, (x) => n.list(x));
