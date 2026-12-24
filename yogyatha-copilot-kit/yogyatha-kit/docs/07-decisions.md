@@ -51,3 +51,42 @@ Build these from the existing components and tokens, in the same style. Mark eac
 - **Sheets quotas:** pull only rows changed since the last sync, batch writes, never poll more than once per 30 seconds, read screens from SQLite.
 - **Index privacy:** strip phone numbers and emails before indexing text for AI, even on the same PC.
 - Start with Phase 0 in a new `yogyatha-requirements/` folder.
+
+## F. Decisions after the Phase 4 review (2026-12-24)
+
+Answers from the owner to the product review in `improvements.md`.
+
+- **Duplicate mobile numbers:** warn, never block. The form shows "X already has YR-0148 with this number" with a link to open that record. An import counts rows whose number is already on a record or earlier in the same file and leaves them out unless the person turns that off. Left-out rows are in the "rows not imported" file with the reason.
+- **Export to Excel:** stays open to everyone, with everything. Each export is written to the audit log.
+- **Follow-up date:** every requirement has an optional "Follow up on" date in the header. The list has Due today and Overdue choices for the signed-in person's records. Closed records (waiting on "none") are never due. No Figma design.
+- **Build order:** Phase 10 (Google Sheets and sign-in) comes right after Phase 5. See `docs/06`.
+- **Import safety:** a running import can be stopped; the rows already added stay. An admin can undo a whole import for 7 days. The records go to the 30-day deleted list, so they can still be restored. From 1,000 rows, the person confirms the column choices first.
+- **Backups:** one copy of the local database a day in `backups/`, the last seven kept.
+- **Not built, still open:** reports for the MD, named saved views, saved column mappings for imports, CSV import, and more than one admin.
+
+## G. Phase 5 decisions (2026-12-24)
+
+- **Lists are live, forms are draft and publish.** Editing a dropdown list applies at once and is audited. Only form fields go through Draft and Publish. The "N changes not published" counter counts form changes across all three forms, and one Publish publishes all of them.
+- **"Use the same field in":** label, hint, rules, "Show in list" and "AI can search" are shared with other forms that have the same key, only where that form's value still equals the old one (so the Builder form's own "Builder" label stays). Required and Shown are per form. The chips add or remove a copy of the field in another form's draft.
+- **Keys:** a new field's key is camelCase from its label, made unique against record columns, every form key (published and draft) and every key already saved in record data. A key is never reused, so hiding or removing a field never loses data.
+- **Server rules:** labels are unique within a form. Dropdown, Auto-match and chips fields need an existing list. One photos field per form. A published field cannot change its list, input type or storage. Locked fields (This is for, Name, Location, Contact) cannot be hidden, removed or made optional.
+- **New list:** the Add a field dialog defaults to a new list named after the label. Built-in lists (stages, call with) cannot be chosen.
+- **Stages:** the first and last stage cannot be renamed, deleted or moved. A new stage goes before the last one and waits on the team.
+- **Options:** the stored value never changes on rename. Renaming an area or builder also updates the text on records that use it. Deleting a used option needs a replacement, and records move in one step.
+- **Pending areas:** Approve adds the typed place to the list and links the records. Merge adds it as an alias of an existing place and fixes the records.
+- **Check for 10 digits:** sets `rules.digits = 10`. A mobile field without it is not length-checked. Contact and Alternate contact are stored in columns, so the check is always on for them.
+- **Show in the records list:** adds a column on the Requirements page, for fields stored in data on a published form. No Figma design for that column.
+- **AI can search this field:** stored as a flag only. Phases 8 and 9 use it.
+- **No Discard button:** the design has none. `FormsService.discardAll` exists and is tested.
+
+## H. Phase 10 decisions (2026-12-24)
+
+- **Google access:** the app asks for Sheets and full Drive access, not "Drive file only". The "file only" access is per app copy, so a second computer could not open the Sheet or photo folder the first one made. This needs the app to be published as Internal in the company's Google Workspace (decision 2), or Testing mode with a test-user list.
+- **Client id:** the Google client id (and the desktop "secret", which Google says is not secret) come from `.env` at build time (`YOGYATHA_GOOGLE_CLIENT_ID`, `YOGYATHA_GOOGLE_CLIENT_SECRET`). `.env` is never committed. Without it the app shows "Google sign-in is not set up".
+- **First run (no Figma design):** sign in, then either make a new Sheet (the person becomes the first admin, with the lists, forms and an empty Users list written for them) or paste the link to a Sheet that the admin has shared. A person whose email is not an active row on the Users tab sees "You do not have access yet". Sharing the Sheet and Drive folder in Google is still done by the admin, in Google.
+- **Sample data:** a demo copy opens on sample data until an admin chooses "Connect to Google" on Files and sync. A release build has no sample data and always starts at the wizard. Each Sheet has its own local database file, so Sheets never mix.
+- **Offline:** a computer that has opened the app once opens again with no internet from its local copy. The very first sign-in needs the internet once, to read the Users tab.
+- **Sign in again:** when Google stops accepting the saved sign-in, a full-screen "Sign in again" replaces the app. Changes made meanwhile stay in the outbox and are sent after signing in.
+- **Conflicts:** a conflict opens from "Sync problem, tap for details". It shows only the fields that differ, one record at a time, with Keep mine, Use theirs and Choose field by field. The last decision closes the dialog. No Figma design.
+- **Files and sync:** Google Drive and OneDrive are shown as "Coming soon". "Change folders" is shown but disabled until file search (Phase 9), and the folders, file types and file counts are empty until then. "Add a computer" shows the steps and the Sheet link to copy. The renderer never opens links itself.
+- **Testing without Google:** the tests use a built-in fake Google (`tests/unit/helpers/fakeGoogle.ts`). It is not proof that real Google accepts the same calls. Before relying on it, try one real sign-in and Sheet with the real client id.

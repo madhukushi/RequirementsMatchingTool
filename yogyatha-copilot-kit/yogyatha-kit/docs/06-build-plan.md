@@ -4,6 +4,8 @@ Work one phase at a time. At the end of each phase: run `pnpm lint`, `pnpm typec
 
 Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, matching, AI and sync settings. Phase 11 prepares the release.
 
+**Build order (docs/07 section F):** after Phase 5, build **Phase 10 (Google Sheets, sign-in, Files and sync)** next, then Phases 6, 7, 8 and 9, then 11. Phase numbers stay the same so that references to them still work. The reason: real shared data should exist before the screens that depend on it, and Sheets speed and quota problems should be found early.
+
 ## Phase 0: Project setup
 
 - Create the repo structure from `docs/04-architecture.md`. Electron, React, TypeScript strict, Vite, pnpm, ESLint, Prettier, Vitest, Playwright.
@@ -47,6 +49,7 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - Requirements table with filters, search, selection and virtual scrolling.
 - View, Edit and Delete icons. Delete dialog (screen 8). Soft delete. Admin restore view (in Form settings or a Recycle tab).
 - Excel import with column mapping and an error list. Excel export.
+- Added after review (docs/07 section F): duplicate mobile-number warning on the form and in the import, import Stop and Undo, a confirmation for large imports, a daily local backup, a follow-up date with Due today and Overdue filters, copy number and WhatsApp link on the list, remembered list filters, a demo-mode banner, and a count of waiting changes when offline. None of these has a Figma design.
 
 **Done when**: screen 2 and screen 8 match Figma. 20,000 sample rows scroll smoothly. Filters and search answer within 200 ms. Import rejects bad numbers with a downloadable list.
 
@@ -56,6 +59,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - Add a field dialog with all 12 input types.
 - Dropdown lists screen: edit options, reorder, usage counts, allow-new toggle, pending areas review, replace-before-delete.
 - Draft and Publish with the "N changes not published" counter. Preview form. Audit log entries.
+
+**Status:** built, awaiting approval. Decisions are in docs/07 section G.
 
 **Done when**: screens 11, 12 and 13 match Figma. Adding "Loan status" (Dropdown) to the Buyer form and publishing makes it appear on the Buyer form without code changes. Hiding a field keeps its saved data. Staff cannot reach these screens, even by calling the IPC handlers.
 
@@ -95,6 +100,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - `GoogleSheetsAdapter` and Drive file storage. OAuth sign-in. Connection test, Sync now, status in the title bar.
 - Files and sync screen (screen 6): shared database choice (Google Drive and OneDrive show "Coming soon"), computers table, Change folders, Add a computer.
 - Conflict dialog.
+
+**Status:** built, awaiting approval. Decisions are in docs/07 section H. Not built here: the AI key step of the wizard (Phase 8) and "Change folders" (Phase 9).
 
 **Done when**: two copies of the app on two computers see each other's changes within a minute. Editing the same record on both opens the conflict dialog. The app works offline and catches up afterwards.
 

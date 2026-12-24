@@ -10,23 +10,23 @@ To link a single screen, use `https://www.figma.com/design/AqjrUkzNgfe9MYC0H0TFr
 
 All screens are 1440 by 900 pixels. Minimum supported window: 1100 by 700.
 
-| # | Screen | Node id | Build in phase |
-|---|---|---|---|
-| 1A | Buyer form (open record) | `3:125` | 3 |
-| 1B | Seller form | `21:1199` | 3 |
-| 1C | Builder form | `21:1584` | 3 |
-| 2 | All requirements (list) | `4:187` | 4 |
-| 3 | Workflow board | `4:539` | 7 |
-| 4 | Matches | `4:754` | 8 |
-| 5 | Ask AI | `6:560` | 9 |
-| 6 | Files and sync | `6:732` | 10 |
-| 7 | New requirement, typing a location | `6:923` | 3 |
-| 8 | Delete a requirement (dialog) | `6:1203` | 4 |
-| 9 | View photos (viewer) | `6:1465` | 6 |
-| 10 | How the smart fields behave (board of field states) | `6:2033` | 3 |
-| 11 | Admin: form fields | `22:1513` | 5 |
-| 12 | Admin: add a field (dialog) | `22:1948` | 5 |
-| 13 | Admin: dropdown lists | `22:2348` | 5 |
+| #   | Screen                                              | Node id   | Build in phase |
+| --- | --------------------------------------------------- | --------- | -------------- |
+| 1A  | Buyer form (open record)                            | `3:125`   | 3              |
+| 1B  | Seller form                                         | `21:1199` | 3              |
+| 1C  | Builder form                                        | `21:1584` | 3              |
+| 2   | All requirements (list)                             | `4:187`   | 4              |
+| 3   | Workflow board                                      | `4:539`   | 7              |
+| 4   | Matches                                             | `4:754`   | 8              |
+| 5   | Ask AI                                              | `6:560`   | 9              |
+| 6   | Files and sync                                      | `6:732`   | 10             |
+| 7   | New requirement, typing a location                  | `6:923`   | 3              |
+| 8   | Delete a requirement (dialog)                       | `6:1203`  | 4              |
+| 9   | View photos (viewer)                                | `6:1465`  | 6              |
+| 10  | How the smart fields behave (board of field states) | `6:2033`  | 3              |
+| 11  | Admin: form fields                                  | `22:1513` | 5              |
+| 12  | Admin: add a field (dialog)                         | `22:1948` | 5              |
+| 13  | Admin: dropdown lists                               | `22:2348` | 5              |
 
 ## 2. App shell (on every screen)
 
@@ -41,24 +41,24 @@ Put these in `src/renderer/styles/tokens.ts` and as CSS variables.
 
 ### Colours
 
-| Token | Hex | Use |
-|---|---|---|
-| canvas | `#F3F3F7` | Page background |
-| surface | `#FFFFFF` | Cards, fields, headers |
-| line | `#DCDBE4` | Dividers and card borders |
-| field | `#8C8A9B` | Input borders |
-| ink | `#1E1B29` | Main text |
-| muted | `#595668` | Secondary text |
-| primary | `#5B1F4B` | Primary buttons, links, focus |
-| primarySoft | `#F6EBF3` | Selected rows, soft highlight |
-| nav | `#34122C` | Title bar, left navigation |
-| navActive | `#5B1F4B` | Active navigation item |
-| navText | `#E9DCE6` | Text on the navigation |
-| onDark | `#FFFFFF` | Text on dark colours |
-| buyer / buyerSoft | `#1B5FAA` / `#E6F0FA` | Buyer tag and switch |
-| seller / sellerSoft | `#8A4F00` / `#FBF0DC` | Seller tag, warnings |
-| builder / builderSoft | `#1C6E46` / `#E3F3EA` | Builder tag, success text |
-| danger / dangerSoft | `#B3261E` / `#FCEBEA` | Delete, errors |
+| Token                 | Hex                   | Use                           |
+| --------------------- | --------------------- | ----------------------------- |
+| canvas                | `#F3F3F7`             | Page background               |
+| surface               | `#FFFFFF`             | Cards, fields, headers        |
+| line                  | `#DCDBE4`             | Dividers and card borders     |
+| field                 | `#8C8A9B`             | Input borders                 |
+| ink                   | `#1E1B29`             | Main text                     |
+| muted                 | `#595668`             | Secondary text                |
+| primary               | `#5B1F4B`             | Primary buttons, links, focus |
+| primarySoft           | `#F6EBF3`             | Selected rows, soft highlight |
+| nav                   | `#34122C`             | Title bar, left navigation    |
+| navActive             | `#5B1F4B`             | Active navigation item        |
+| navText               | `#E9DCE6`             | Text on the navigation        |
+| onDark                | `#FFFFFF`             | Text on dark colours          |
+| buyer / buyerSoft     | `#1B5FAA` / `#E6F0FA` | Buyer tag and switch          |
+| seller / sellerSoft   | `#8A4F00` / `#FBF0DC` | Seller tag, warnings          |
+| builder / builderSoft | `#1C6E46` / `#E3F3EA` | Builder tag, success text     |
+| danger / dangerSoft   | `#B3261E` / `#FCEBEA` | Delete, errors                |
 
 Dialog background dimmer: ink at 55% opacity. Dialog shadow: 0 8 24, colour `#1E1B29` at 18%.
 
@@ -66,14 +66,14 @@ Dialog background dimmer: ink at 55% opacity. Dialog shadow: 0 8 24, colour `#1E
 
 Font family: **Hind Madurai** (weights 400, 500, 600). It supports Latin and Tamil. Bundle the font with the app.
 
-| Style | Weight | Size / line height |
-|---|---|---|
-| Title | 600 | 24 / 32 |
-| Heading | 600 | 17 / 24 |
-| Body | 400 | 15 / 21 |
-| Body strong | 600 | 15 / 21 |
-| Small | 400 | 13 / 18 |
-| Small strong | 600 | 13 / 18 |
+| Style        | Weight | Size / line height |
+| ------------ | ------ | ------------------ |
+| Title        | 600    | 24 / 32            |
+| Heading      | 600    | 17 / 24            |
+| Body         | 400    | 15 / 21            |
+| Body strong  | 600    | 15 / 21            |
+| Small        | 400    | 13 / 18            |
+| Small strong | 600    | 13 / 18            |
 
 ### Shape and spacing
 
@@ -87,19 +87,19 @@ Font family: **Hind Madurai** (weights 400, 500, 600). It supports Latin and Tam
 
 Build each once in `src/renderer/components/` and match the Figma component of the same name.
 
-| Component | Variants and notes |
-|---|---|
-| Button | Type: Primary (plum fill), Secondary (white, grey border), Quiet (text only, plum), Danger (red fill). Optional left icon. Padding 14 by 7. |
-| Field | State: Default, Focus, Error. Optional right icon (chevron for dropdowns, map pin, phone, search, rupee). |
-| Toggle | On (plum) and Off (grey), 36 by 20. |
-| Party tag | Buyer (blue), Seller (amber), Builder (green). |
-| File tag | Small outlined tag with the file type: XLSX, PDF, DOCX, PPTX, MD. |
-| Nav item | Default and Active. Icon plus label. |
-| Title bar | As described above. |
-| Chip | Selected (plum border, soft fill, tick) and not selected (grey border, plus icon). |
-| Segmented switch | Party choice: selected segment is filled with the party colour. |
-| Photo thumbnail | 156 by 104 (list) with caption, edit and delete icons below. |
-| Dialog | White, 10 px radius, dimmed background, title, body, buttons right aligned. |
+| Component        | Variants and notes                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button           | Type: Primary (plum fill), Secondary (white, grey border), Quiet (text only, plum), Danger (red fill). Optional left icon. Padding 14 by 7. |
+| Field            | State: Default, Focus, Error. Optional right icon (chevron for dropdowns, map pin, phone, search, rupee).                                   |
+| Toggle           | On (plum) and Off (grey), 36 by 20.                                                                                                         |
+| Party tag        | Buyer (blue), Seller (amber), Builder (green).                                                                                              |
+| File tag         | Small outlined tag with the file type: XLSX, PDF, DOCX, PPTX, MD.                                                                           |
+| Nav item         | Default and Active. Icon plus label.                                                                                                        |
+| Title bar        | As described above.                                                                                                                         |
+| Chip             | Selected (plum border, soft fill, tick) and not selected (grey border, plus icon).                                                          |
+| Segmented switch | Party choice: selected segment is filled with the party colour.                                                                             |
+| Photo thumbnail  | 156 by 104 (list) with caption, edit and delete icons below.                                                                                |
+| Dialog           | White, 10 px radius, dimmed background, title, body, buttons right aligned.                                                                 |
 
 ## 5. Screen notes
 
