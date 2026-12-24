@@ -1,11 +1,18 @@
 .header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+.row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-line);
+}
+/* The tabs draw their own line, which sits on the header's line. */
+.footer {
+  padding: 0 20px;
+  margin-bottom: -1px;
 }
 .subtitle {
   margin-top: 2px;

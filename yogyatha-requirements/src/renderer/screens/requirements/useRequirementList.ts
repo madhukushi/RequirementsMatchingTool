@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ListOptionRecord, Requirement, UserRecord } from '../../../shared/types';
+import type { FieldDefinition, ListOptionRecord, Requirement, UserRecord } from '../../../shared/types';
 import type { LabelOf } from '../../../shared/summary';
 import type { PartyChoice } from './PartyFilter';
 
@@ -84,6 +84,9 @@ export function useRequirementList(isAdmin: boolean, userId: string) {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [version, setVersion] = useState(0);
   const [followUps, setFollowUps] = useState({ today: 0, overdue: 0 });
+  // Fields an admin chose to show as a column (Form settings, "Show in the records list").
+  const [extraFields, setExtraFields] = useState<FieldDefinition[]>([]);
+  const [extraOptions, setExtraOptions] = useState<Record<string, ListOptionRecord[]>>({});
 
   // The search box updates at once; the list follows a moment after the last key.
   useEffect(() => {
@@ -167,6 +170,47 @@ export function useRequirementList(isAdmin: boolean, userId: string) {
     };
   }, []);
 
+  // The published forms say which extra columns the list has. They are read again when the shared data changes.
+  useEffect(() => {
+    let active = true;
+    void Promise.all((['buyer', 'seller', 'builder'] as const).map((p) => window.api.forms.get(p))).then(
+      (results) => {
+        if (!active) return;
+        const seen = new Set<string>();
+        const fields: FieldDefinition[] = [];
+        for (const res of results)
+          if (res.ok)
+            for (const f of res.data.fields)
+              if (f.shown && f.showInList && f.storeIn === 'data' && !seen.has(f.key)) {
+                seen.add(f.key);
+                fields.push(f);
+              }
+        setExtraFields(fields);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [version]);
+
+  const extraKeys = [...new Set(extraFields.map((f) => f.listKey).filter((k): k is string => !!k))].join(',');
+  useEffect(() => {
+    if (!extraKeys) return;
+    let active = true;
+    const keys = extraKeys.split(',');
+    void Promise.all(keys.map((k) => window.api.lists.options(k))).then((results) => {
+      if (!active) return;
+      const next: Record<string, ListOptionRecord[]> = {};
+      results.forEach((res, i) => {
+        if (res.ok) next[keys[i] as string] = res.data;
+      });
+      setExtraOptions(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [extraKeys]);
+
   const retry = useCallback(() => {
     setPhase('loading');
     setVersion((v) => v + 1);
@@ -190,8 +234,10 @@ export function useRequirementList(isAdmin: boolean, userId: string) {
       sizes: new Map(sizes.map((o) => [o.value, o.label])),
       propertyTypes: new Map(propertyTypes.map((o) => [o.value, o.label])),
     };
+    for (const [key, options] of Object.entries(extraOptions))
+      maps[key] ??= new Map(options.map((o) => [o.value, o.label]));
     return (listKey, value) => maps[listKey]?.get(value) ?? value;
-  }, [sizes, propertyTypes]);
+  }, [sizes, propertyTypes, extraOptions]);
   const stageLabel = useMemo(() => new Map(stages.map((o) => [o.value, o.label])), [stages]);
   const userName = useMemo(() => new Map(users.map((u) => [u.id, u.name])), [users]);
 
@@ -205,6 +251,7 @@ export function useRequirementList(isAdmin: boolean, userId: string) {
     total,
     deletedCount,
     followUps,
+    extraFields,
     stages,
     propertyTypes,
     areas,

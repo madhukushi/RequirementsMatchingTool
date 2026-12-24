@@ -17,6 +17,7 @@ import type { SessionUser } from '../../state/session';
 import { strings } from '../../strings';
 import { DeleteRequirementDialog, type DeleteTarget } from './DeleteRequirementDialog';
 import { DeletedDialog } from './DeletedDialog';
+import { fieldText } from './fieldText';
 import { ImportDialog } from './ImportDialog';
 import { PartyFilter } from './PartyFilter';
 import { hasFilters, queryOf, useRequirementList } from './useRequirementList';
@@ -50,7 +51,7 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
   const [importFile, setImportFile] = useState<ImportFileInfo | null>(null);
   const [notice, setNotice] = useState('');
 
-  const { filters, labelOf, stageLabel, userName } = list;
+  const { filters, labelOf, stageLabel, userName, extraFields } = list;
   const filtered = hasFilters(filters);
 
   const open = useCallback((id: string) => navigate(recordPath(id)), [navigate]);
@@ -148,6 +149,19 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
           </div>
         ),
       },
+      ...extraFields.map((f): Column<Requirement> => ({
+        key: `field-${f.key}`,
+        header: f.label,
+        className: styles.colExtra,
+        render: (r) => {
+          const text = fieldText(f, r, labelOf);
+          return (
+            <span className={styles.clamp} title={text}>
+              {text}
+            </span>
+          );
+        },
+      })),
       {
         key: 'stage',
         header: strings.list.columns.stage,
@@ -205,7 +219,7 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
         ),
       },
     ],
-    [labelOf, stageLabel, userName, open, today],
+    [labelOf, stageLabel, userName, open, today, extraFields],
   );
 
   async function chooseImport() {

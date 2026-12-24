@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Button } from './components/Button';
 import { AppShell } from './shell/AppShell';
+import { FormSettingsScreen } from './screens/admin/FormSettingsScreen';
 import { DesignScreen } from './screens/design/DesignScreen';
 import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
 import { RequirementScreen } from './screens/requirement/RequirementScreen';
@@ -61,6 +62,8 @@ export function App() {
         <RequirementScreen key={recordId ?? 'new'} id={recordId} me={user} navigate={navigate} />
       ) : route?.path === '/requirements' ? (
         <RequirementsScreen me={user} navigate={navigate} />
+      ) : route?.path === '/admin/form-settings' && !blocked ? (
+        <FormSettingsScreen />
       ) : route && !blocked ? (
         <PlaceholderScreen route={route} />
       ) : null}

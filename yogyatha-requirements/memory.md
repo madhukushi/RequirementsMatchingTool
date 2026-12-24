@@ -37,8 +37,8 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Pending
 
-1. Owner approval of Phase 4 and of the new additions. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
-2. Next phase by the new order: Phase 5 (admin form settings), then Phase 10 (Google Sheets, sign-in, Files and sync), then 6, 7, 8, 9, 11.
+1. Owner approval of Phase 5 (built, not committed). Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+2. Next phase by the new order: Phase 10 (Google Sheets, sign-in, Files and sync), then 6, 7, 8, 9, 11.
 3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 06 and 07 of the app.
 4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
 5. New fields (`followUpOn`, `importId`, `importFile`) need columns in the Google Sheet when the Sheets adapter is built.
@@ -61,7 +61,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phase 5 onward: do not start until Phase 4 is approved.
+- Phase 10 onward: do not start until Phase 5 is approved.
 - Photos and files (Phase 6), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep
@@ -72,3 +72,9 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Secrets go in Electron `safeStorage` or a gitignored `.env`. Never commit, log or send them to the renderer. Do not paste keys in chat.
 - Electron security: context isolation on, no node integration, sandbox on, strict CSP with no inline styles, typed preload bridge, Zod check on every IPC call, file paths chosen only through system dialogs in the main process.
 - If a requirement is unclear, ask one short question before guessing.
+
+## Phase 5 status
+
+- Built: Form fields tab, Add a field dialog (12 types), Preview form, Dropdown lists tab (reorder, usage, allow-new, review of typed areas, replace before delete), Draft and Publish with the counter, "Show in list" columns. Decisions in docs/07 section G.
+- Checks: lint, typecheck clean; 265 unit tests; build ok; 10 of 10 e2e tests pass (admin journey with a real mouse drag, staff forbidden on 17 admin calls).
+- Screenshots compared with Figma 11, 12, 13 (`node scripts/screenshot-admin.mjs`, output `.shots/`).

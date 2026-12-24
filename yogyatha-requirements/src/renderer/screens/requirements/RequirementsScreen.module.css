@@ -94,6 +94,9 @@
 .colHandled {
   width: 11.1%;
 }
+.colExtra {
+  width: 140px;
+}
 .colActions {
   width: 112px;
 }

@@ -7,19 +7,24 @@ interface PageHeaderProps {
   /** Tags shown right after the title, for example the party. */
   badges?: ReactNode;
   actions?: ReactNode;
+  /** Below the title row and inside the header, for example the tabs of Form settings. */
+  footer?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, badges, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, badges, actions, footer }: PageHeaderProps) {
   return (
     <div className={styles.header}>
-      <div>
-        <div className={styles.titleRow}>
-          <h1 className="text-title">{title}</h1>
-          {badges}
+      <div className={styles.row}>
+        <div>
+          <div className={styles.titleRow}>
+            <h1 className="text-title">{title}</h1>
+            {badges}
+          </div>
+          {subtitle && <p className={`${styles.subtitle} text-small`}>{subtitle}</p>}
         </div>
-        {subtitle && <p className={`${styles.subtitle} text-small`}>{subtitle}</p>}
+        {actions && <div className={styles.actions}>{actions}</div>}
       </div>
-      {actions && <div className={styles.actions}>{actions}</div>}
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 }

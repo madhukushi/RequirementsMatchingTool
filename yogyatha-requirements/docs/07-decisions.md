@@ -63,3 +63,18 @@ Answers from the owner to the product review in `improvements.md`.
 - **Import safety:** a running import can be stopped; the rows already added stay. An admin can undo a whole import for 7 days. The records go to the 30-day deleted list, so they can still be restored. From 1,000 rows, the person confirms the column choices first.
 - **Backups:** one copy of the local database a day in `backups/`, the last seven kept.
 - **Not built, still open:** reports for the MD, named saved views, saved column mappings for imports, CSV import, and more than one admin.
+
+## G. Phase 5 decisions (2026-12-24)
+
+- **Lists are live, forms are draft and publish.** Editing a dropdown list applies at once and is audited. Only form fields go through Draft and Publish. The "N changes not published" counter counts form changes across all three forms, and one Publish publishes all of them.
+- **"Use the same field in":** label, hint, rules, "Show in list" and "AI can search" are shared with other forms that have the same key, only where that form's value still equals the old one (so the Builder form's own "Builder" label stays). Required and Shown are per form. The chips add or remove a copy of the field in another form's draft.
+- **Keys:** a new field's key is camelCase from its label, made unique against record columns, every form key (published and draft) and every key already saved in record data. A key is never reused, so hiding or removing a field never loses data.
+- **Server rules:** labels are unique within a form. Dropdown, Auto-match and chips fields need an existing list. One photos field per form. A published field cannot change its list, input type or storage. Locked fields (This is for, Name, Location, Contact) cannot be hidden, removed or made optional.
+- **New list:** the Add a field dialog defaults to a new list named after the label. Built-in lists (stages, call with) cannot be chosen.
+- **Stages:** the first and last stage cannot be renamed, deleted or moved. A new stage goes before the last one and waits on the team.
+- **Options:** the stored value never changes on rename. Renaming an area or builder also updates the text on records that use it. Deleting a used option needs a replacement, and records move in one step.
+- **Pending areas:** Approve adds the typed place to the list and links the records. Merge adds it as an alias of an existing place and fixes the records.
+- **Check for 10 digits:** sets `rules.digits = 10`. A mobile field without it is not length-checked. Contact and Alternate contact are stored in columns, so the check is always on for them.
+- **Show in the records list:** adds a column on the Requirements page, for fields stored in data on a published form. No Figma design for that column.
+- **AI can search this field:** stored as a flag only. Phases 8 and 9 use it.
+- **No Discard button:** the design has none. `FormsService.discardAll` exists and is tested.

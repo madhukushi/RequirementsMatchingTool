@@ -3,6 +3,17 @@ import { z } from 'zod';
 import { partySchema, formDefinitionSchema } from '../../shared/schemas';
 import { channels } from '../../shared/channels';
 import { addNoteSchema, updateNoteSchema } from '../services/CallNotesService';
+import { addFieldSchema } from '../services/FormsService';
+import {
+  addOptionSchema,
+  allowNewSchema,
+  createListSchema,
+  deleteOptionSchema,
+  mergePendingSchema,
+  renameListSchema,
+  renameOptionSchema,
+  reorderSchema,
+} from '../services/ListsAdminService';
 import {
   requirementQuerySchema,
   saveChangesSchemaForIpc,
@@ -72,6 +83,20 @@ export function registerHandlers({ services, session, engine }: Deps): void {
     (x) => l.suggest(x.listKey, x.text, x.limit),
   );
 
+  const la = services.listsAdmin;
+  handle(c.lists.adminOverview, none, () => la.overview());
+  handle(c.lists.adminOptions, id, (x) => la.options(x));
+  handle(c.lists.pending, id, (x) => la.pending(x));
+  handle(c.lists.createList, createListSchema, (x) => la.createList(x));
+  handle(c.lists.renameList, renameListSchema, (x) => la.renameList(x));
+  handle(c.lists.setAllowNew, allowNewSchema, (x) => la.setAllowNew(x));
+  handle(c.lists.addOption, addOptionSchema, (x) => la.addOption(x));
+  handle(c.lists.renameOption, renameOptionSchema, (x) => la.renameOption(x));
+  handle(c.lists.reorder, reorderSchema, (x) => la.reorder(x));
+  handle(c.lists.deleteOption, deleteOptionSchema, (x) => la.deleteOption(x));
+  handle(c.lists.approvePending, id, (x) => la.approvePending(x));
+  handle(c.lists.mergePending, mergePendingSchema, (x) => la.mergePending(x));
+
   const f = services.forms;
   handle(c.forms.get, partySchema, (p) => f.get(p));
   handle(c.forms.getAdmin, partySchema, (p) => f.getAdmin(p));
@@ -80,6 +105,13 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   );
   handle(c.forms.discardDraft, partySchema, (p) => f.discardDraft(p));
   handle(c.forms.publish, partySchema, (p) => f.publish(p));
+  handle(c.forms.adminAll, none, () => f.adminAll());
+  handle(c.forms.saveDrafts, z.object({ definitions: z.array(formDefinitionSchema).min(1).max(3) }), (x) =>
+    f.saveDrafts(x.definitions),
+  );
+  handle(c.forms.addField, addFieldSchema, (x) => f.addField(x));
+  handle(c.forms.discardAll, none, () => f.discardAll());
+  handle(c.forms.publishAll, none, () => f.publishAll());
 
   handle(c.sync.status, none, () => engine.status());
   handle(c.sync.syncNow, none, () => {

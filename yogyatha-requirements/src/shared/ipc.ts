@@ -3,6 +3,7 @@ import type {
   CallNote,
   FormDefinition,
   ListOptionRecord,
+  ListRecord,
   Party,
   Requirement,
   SessionInfo,
@@ -12,8 +13,9 @@ import type {
 import type { RequirementDraft, RequirementValuesInput } from './schemas';
 import type { Suggestion } from './matching';
 import type { AddNoteInput, UpdateNoteInput } from '../main/services/CallNotesService';
-import type { AdminFormView } from '../main/services/FormsService';
+import type { AddFieldInput, AdminForms, AdminFormView } from '../main/services/FormsService';
 import type { ListSummary, SuggestResult } from '../main/services/ListsService';
+import type { AdminListSummary, AdminOption, PendingOption } from '../main/services/ListsAdminService';
 import type {
   DeletedRequirement,
   DraftSummary,
@@ -50,6 +52,11 @@ export type {
   SuggestResult,
   ListSummary,
   AdminFormView,
+  AdminForms,
+  AddFieldInput,
+  AdminListSummary,
+  AdminOption,
+  PendingOption,
   OpenedRequirement,
   DraftSummary,
   DeletedRequirement,
@@ -140,6 +147,24 @@ export interface Api {
     all(): R<ListSummary[]>;
     options(listKey: string): R<ListOptionRecord[]>;
     suggest(input: { listKey: string; text: string; limit?: number }): R<SuggestResult>;
+    /** Admin only. Every list with its option count, pending count and where it is used. */
+    adminOverview(): R<AdminListSummary[]>;
+    /** Admin only. The options staff can pick, with how many records use each. */
+    adminOptions(listKey: string): R<AdminOption[]>;
+    /** Admin only. Options typed by staff that wait for review. */
+    pending(listKey: string): R<PendingOption[]>;
+    createList(input: { name: string; allowNew?: boolean }): R<ListRecord>;
+    renameList(input: { listKey: string; name: string }): R<ListRecord>;
+    setAllowNew(input: { listKey: string; allowNew: boolean }): R<ListRecord>;
+    addOption(input: { listKey: string; label: string }): R<ListOptionRecord>;
+    renameOption(input: { id: string; label: string }): R<ListOptionRecord>;
+    /** `ids` is the new order of the options staff can pick. */
+    reorder(input: { listKey: string; ids: string[] }): R<AdminOption[]>;
+    /** Returns how many records moved to the replacement. */
+    deleteOption(input: { id: string; replacementId?: string }): R<number>;
+    approvePending(id: string): R<ListOptionRecord>;
+    /** Returns how many records were corrected. */
+    mergePending(input: { id: string; intoId: string }): R<number>;
   };
 
   forms: {
@@ -153,6 +178,16 @@ export interface Api {
     discardDraft(party: Party): R<AdminFormView>;
     /** Admin only. */
     publish(party: Party): R<FormDefinition>;
+    /** Admin only. All three forms with their drafts, and the number of unpublished changes. */
+    adminAll(): R<AdminForms>;
+    /** Admin only. Saves the drafts of the given forms together. */
+    saveDrafts(definitions: FormDefinition[]): R<AdminForms>;
+    /** Admin only. Adds a new field to the drafts of the chosen forms. */
+    addField(input: AddFieldInput): R<AdminForms>;
+    /** Admin only. */
+    discardAll(): R<AdminForms>;
+    /** Admin only. Makes every draft live. */
+    publishAll(): R<AdminForms>;
   };
 
   sync: {

@@ -17,3 +17,12 @@
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

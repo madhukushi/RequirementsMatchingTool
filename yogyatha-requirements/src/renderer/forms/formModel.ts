@@ -176,7 +176,8 @@ export function checkField(f: FieldDefinition, value: FieldValue): string | null
 
   switch (f.input) {
     case 'mobile':
-      return mobileError(value, f.rules?.digits ?? 10);
+      // An admin can turn the digit check off for a mobile field that is not one of the record's own numbers.
+      return f.rules?.digits ? mobileError(value, f.rules.digits) : null;
     case 'mapLink':
       return isValidMapLink(value) ? null : strings.form.mapLinkInvalid;
     case 'priceRange':
@@ -213,10 +214,15 @@ export function toRows(fields: FieldDefinition[]): FormRowModel[] {
   const rows: FormRowModel[] = [];
   for (const f of fields) {
     const last = rows[rows.length - 1];
-    if (f.group && last && last.key === `group:${f.group}`) {
+    if (f.group && last && last.key.startsWith(`group:${f.group}:`)) {
       last.fields.push(f);
     } else {
-      rows.push({ key: f.group ? `group:${f.group}` : f.key, label: f.groupLabel ?? f.label, fields: [f] });
+      // The row number keeps keys unique when an admin drags a group's fields apart.
+      rows.push({
+        key: f.group ? `group:${f.group}:${rows.length}` : f.key,
+        label: f.groupLabel ?? f.label,
+        fields: [f],
+      });
     }
   }
   return rows;

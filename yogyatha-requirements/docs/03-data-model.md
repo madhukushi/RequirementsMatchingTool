@@ -211,7 +211,7 @@ export interface FieldDefinition {
   listKey?: string; // for dropdown, autoMatch and chips
   allowNew?: boolean; // autoMatch: keep what was typed
   rules?: {
-    digits?: number; // 10 for mobile
+    digits?: number; // 10 for mobile; absent means no length check
     min?: number;
     max?: number;
     pattern?: string;

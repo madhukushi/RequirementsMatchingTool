@@ -1,6 +1,17 @@
 import { ZodError } from 'zod';
 import type { Api, IpcResult } from '../../src/shared/ipc';
 import { addNoteSchema, updateNoteSchema } from '../../src/main/services/CallNotesService';
+import { addFieldSchema } from '../../src/main/services/FormsService';
+import {
+  addOptionSchema,
+  allowNewSchema,
+  createListSchema,
+  deleteOptionSchema,
+  mergePendingSchema,
+  renameListSchema,
+  renameOptionSchema,
+  reorderSchema,
+} from '../../src/main/services/ListsAdminService';
 import { ServiceError } from '../../src/main/services/errors';
 import { importRequestSchema } from '../../src/main/services/ExcelService';
 import {
@@ -73,9 +84,26 @@ export function installFakeApi(rig: Rig) {
       options: (key: string) => wrap(() => rig.lists.options(key)),
       suggest: (x: { listKey: string; text: string; limit?: number }) =>
         wrap(() => rig.lists.suggest(x.listKey, x.text, x.limit)),
+      adminOverview: () => wrap(() => rig.listsAdmin.overview()),
+      adminOptions: (key: string) => wrap(() => rig.listsAdmin.options(key)),
+      pending: (key: string) => wrap(() => rig.listsAdmin.pending(key)),
+      createList: (x: unknown) => wrap(() => rig.listsAdmin.createList(createListSchema.parse(x))),
+      renameList: (x: unknown) => wrap(() => rig.listsAdmin.renameList(renameListSchema.parse(x))),
+      setAllowNew: (x: unknown) => wrap(() => rig.listsAdmin.setAllowNew(allowNewSchema.parse(x))),
+      addOption: (x: unknown) => wrap(() => rig.listsAdmin.addOption(addOptionSchema.parse(x))),
+      renameOption: (x: unknown) => wrap(() => rig.listsAdmin.renameOption(renameOptionSchema.parse(x))),
+      reorder: (x: unknown) => wrap(() => rig.listsAdmin.reorder(reorderSchema.parse(x))),
+      deleteOption: (x: unknown) => wrap(() => rig.listsAdmin.deleteOption(deleteOptionSchema.parse(x))),
+      approvePending: (id: string) => wrap(() => rig.listsAdmin.approvePending(id)),
+      mergePending: (x: unknown) => wrap(() => rig.listsAdmin.mergePending(mergePendingSchema.parse(x))),
     },
     forms: {
       get: (party: 'buyer' | 'seller' | 'builder') => wrap(() => rig.forms.get(party)),
+      adminAll: () => wrap(() => rig.forms.adminAll()),
+      saveDrafts: (definitions: unknown[]) => wrap(() => rig.forms.saveDrafts(definitions)),
+      addField: (x: unknown) => wrap(() => rig.forms.addField(addFieldSchema.parse(x))),
+      discardAll: () => wrap(() => rig.forms.discardAll()),
+      publishAll: () => wrap(() => rig.forms.publishAll()),
     },
     excel: {
       chooseImport: () => wrap(async () => (files.import ? rig.excel.openImport(files.import) : null)),

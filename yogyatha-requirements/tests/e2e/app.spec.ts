@@ -122,6 +122,96 @@ test('staff cannot reach admin calls through the bridge', async () => {
   }
 });
 
+test('staff cannot reach the form settings or list admin calls through the bridge', async () => {
+  const { win } = await launch();
+  const calls = await win.evaluate(async () => {
+    const api = window.api;
+    const form = await api.forms.get('buyer');
+    return [
+      await api.forms.adminAll(),
+      await api.forms.saveDrafts(form.ok ? [form.data] : []),
+      await api.forms.addField({ parties: ['buyer'], label: 'Loan status', input: 'shortText' }),
+      await api.forms.discardAll(),
+      await api.forms.publishAll(),
+      await api.lists.adminOverview(),
+      await api.lists.adminOptions('propertyTypes'),
+      await api.lists.pending('areas'),
+      await api.lists.createList({ name: 'Facing' }),
+      await api.lists.renameList({ listKey: 'sizes', name: 'Flat sizes' }),
+      await api.lists.setAllowNew({ listKey: 'areas', allowNew: false }),
+      await api.lists.addOption({ listKey: 'sizes', label: '5 BHK' }),
+      await api.lists.renameOption({ id: 'x', label: 'y' }),
+      await api.lists.reorder({ listKey: 'sizes', ids: [] }),
+      await api.lists.deleteOption({ id: 'x' }),
+      await api.lists.approvePending('x'),
+      await api.lists.mergePending({ id: 'x', intoId: 'y' }),
+    ];
+  });
+  expect(calls).toHaveLength(17);
+  for (const result of calls) expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+});
+
+test('admin journey: add Loan status to the Buyer form, reorder with the mouse, publish, and staff get the field', async () => {
+  const { win } = await launch();
+  await win.evaluate(() => window.api.session.switchDemoUser('u-admin'));
+  await win.reload();
+  await win.getByRole('link', { name: 'Form settings' }).click();
+  await expect(win.getByRole('heading', { name: 'Form settings', level: 1 })).toBeVisible();
+  const table = win.getByRole('table', { name: 'Fields on the Buyer form' });
+  await expect(table).toBeVisible();
+
+  // Drag the GPS URL handle down by one row with the mouse.
+  const rowTexts = async () => table.locator('tbody tr td:nth-child(2)').allInnerTexts();
+  const before = (await rowTexts()).map((t) => t.replace('Hidden', '').trim());
+  const handle = win.getByRole('button', { name: /Move GPS URL/ });
+  const box = (await handle.boundingBox())!;
+  await win.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await win.mouse.down();
+  await win.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 20, { steps: 5 });
+  await win.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 46, { steps: 8 });
+  await win.mouse.up();
+  await expect(win.getByText('1 change not published')).toBeVisible();
+  const after = (await rowTexts()).map((t) => t.replace('Hidden', '').trim());
+  expect(after.indexOf('GPS URL')).toBe(before.indexOf('GPS URL') + 1);
+
+  // Add the field from the dialog.
+  await win.getByRole('button', { name: 'Add a field' }).click();
+  const dialog = win.getByRole('dialog', { name: 'Add a field to the Buyer form' });
+  await dialog.getByRole('radio', { name: /^Dropdown/ }).click();
+  await dialog.getByRole('textbox', { name: 'Label on the form' }).fill('Loan status');
+  await dialog.getByRole('button', { name: 'Add field' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(win.getByText('2 changes not published')).toBeVisible();
+  await expect(table.getByText('Dropdown: Loan status')).toBeVisible();
+
+  // Give the new list its options.
+  await win.getByRole('tab', { name: 'Dropdown lists' }).click();
+  await win.getByRole('button', { name: /^Loan status/ }).click();
+  for (const option of ['Approved', 'Applied', 'Not needed']) {
+    await win.getByRole('textbox', { name: 'Add an option' }).fill(option);
+    await win.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(win.getByRole('table', { name: 'Options in Loan status' }).getByText(option)).toBeVisible();
+  }
+
+  // Staff do not see it until it is published.
+  const live = () =>
+    win.evaluate(async () => {
+      const f = await window.api.forms.get('buyer');
+      return f.ok ? f.data.fields.map((x) => x.key) : [];
+    });
+  expect(await live()).not.toContain('loanStatus');
+  await win.getByRole('button', { name: 'Publish changes' }).click();
+  await expect(win.getByText('Published. The team sees the new form now.')).toBeVisible();
+  expect(await live()).toContain('loanStatus');
+
+  // The field appears on the requirement form without any code change, and the saved answer comes back.
+  await win.getByRole('link', { name: 'Requirements' }).click();
+  await win.getByRole('button', { name: 'New requirement' }).click();
+  const loan = win.getByRole('combobox', { name: 'Loan status' });
+  await expect(loan).toBeVisible();
+  await expect(loan.locator('option')).toHaveText(['Loan status', 'Approved', 'Applied', 'Not needed']);
+});
+
 test('the bridge rejects values of the wrong shape', async () => {
   const { win } = await launch();
   const res = await win.evaluate(() => window.api.requirements.get(42 as unknown as string));
