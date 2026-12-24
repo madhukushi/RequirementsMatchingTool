@@ -3,6 +3,20 @@ import type { ListOptionRecord, ListRecord } from '../../shared/types';
 import type { ServiceContext } from './context';
 import { nowIso, syncSoon } from './context';
 
+/**
+ * An option's label, its label before the first comma, and its aliases, all normalised. Worked out once per option
+ * object; a saved option is a new object, so a changed one is never read from here by mistake.
+ */
+const optionTerms = new WeakMap<ListOptionRecord, string[]>();
+function termsOf(o: ListOptionRecord): string[] {
+  let terms = optionTerms.get(o);
+  if (!terms) {
+    terms = [o.label, o.label.split(',')[0] ?? o.label, ...o.aliases].map(normaliseText);
+    optionTerms.set(o, terms);
+  }
+  return terms;
+}
+
 export interface ListSummary {
   list: ListRecord;
   activeCount: number;
@@ -78,15 +92,20 @@ export class ListsService {
   linkTyped(listKey: string, typed: string): ListOptionRecord | undefined {
     const text = typed.trim();
     if (!text) return undefined;
-    const options = this.ctx.cache.list('listOptions').filter((o) => o.listKey === listKey);
-    const match = findExactOption(options, text);
+    const options = this.ctx.cache
+      .list('listOptions', { unordered: true })
+      .filter((o) => o.listKey === listKey);
+    const needle = normaliseText(text);
+    // Same rule as findExactOption, with each option's normalised text kept, so an import of thousands of rows
+    // does not normalise every label again for every row.
+    const match = needle
+      ? options.find((o) => !o.deletedAt && o.status !== 'archived' && termsOf(o).includes(needle))
+      : undefined;
     if (match) return match.status === 'active' ? match : undefined;
 
     const list = this.ctx.cache.list('lists').find((l) => l.key === listKey);
     if (!list?.allowNew) return undefined;
-    const alreadyPending = options.some(
-      (o) => !o.deletedAt && normaliseText(o.label) === normaliseText(text),
-    );
+    const alreadyPending = options.some((o) => !o.deletedAt && termsOf(o)[0] === needle);
     if (!alreadyPending) {
       const user = this.ctx.session.requireUser();
       const now = nowIso(this.ctx);

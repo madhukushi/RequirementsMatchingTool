@@ -29,7 +29,12 @@ export const importMappingSchema = z.object(
     z.ZodNumber
   >,
 );
-export const importRequestSchema = z.object({ importId: z.string().min(1), mapping: importMappingSchema });
+export const importRequestSchema = z.object({
+  importId: z.string().min(1),
+  mapping: importMappingSchema,
+  /** Leave out rows whose mobile number is already on a record, or earlier in the same file. On unless set to false. */
+  skipDuplicates: z.boolean().optional(),
+});
 export type ImportRequest = z.infer<typeof importRequestSchema>;
 
 export interface ImportFileInfo {
@@ -48,8 +53,18 @@ export interface RejectedRow {
   reason: string;
 }
 
+export interface DuplicateRow {
+  row: number;
+  /** The record that already has this number. */
+  number: string;
+  name: string;
+}
+
 export interface ImportPreview {
   valid: number;
+  /** Valid rows whose mobile number is already on a record, or earlier in the file. */
+  duplicates: number;
+  duplicateExamples: DuplicateRow[];
   rejected: number;
   /** The first few problems. The full list is in the error file. */
   problems: RejectedRow[];
@@ -60,13 +75,26 @@ export interface ImportPreview {
 export interface ImportOutcome {
   created: number;
   rejected: number;
+  /** Rows left out because the mobile number is already in the app. */
+  skipped: number;
+  /** The person stopped the import before the last row. */
+  stopped: boolean;
+  /** Names this import, for Undo. */
+  importId: string;
 }
 
 interface PendingImport {
   fileName: string;
   headers: string[];
   rows: string[][];
+  /** Rows that were not imported, with the reason: a problem in the row, or a number already in the app. */
   rejected: (RejectedRow & { cells: string[] })[];
+}
+
+interface CheckedRow {
+  row: number;
+  cells: string[];
+  values: ImportedValues;
 }
 
 const sampleRows = 5;
@@ -79,6 +107,7 @@ function cellText(cell: ExcelJS.Cell): string {
 /** Reads and writes .xlsx files for the Requirements screen. File paths always come from the main process. */
 export class ExcelService {
   private readonly pending = new Map<string, PendingImport>();
+  private readonly stopRequested = new Set<string>();
 
   constructor(
     private readonly ctx: ServiceContext,
@@ -135,22 +164,64 @@ export class ExcelService {
     const { importId, mapping } = importRequestSchema.parse(input);
     const pending = this.need(importId);
     const missing = missingRequired(mapping);
-    if (missing.length > 0) return { valid: 0, rejected: 0, problems: [], missing };
+    if (missing.length > 0) {
+      return { valid: 0, duplicates: 0, duplicateExamples: [], rejected: 0, problems: [], missing };
+    }
     const { rejected, valid } = this.check(pending, mapping);
-    return { valid: valid.length, rejected: rejected.length, problems: rejected.slice(0, 5), missing: [] };
+    const { duplicates } = this.splitDuplicates(valid);
+    return {
+      valid: valid.length,
+      duplicates: duplicates.length,
+      duplicateExamples: duplicates
+        .slice(0, 3)
+        .map((d) => ({ row: d.row.row, number: d.of.number, name: d.of.name })),
+      rejected: rejected.length,
+      problems: rejected.slice(0, 5),
+      missing: [],
+    };
+  }
+
+  /** Asks a running import to stop after the batch it is on. The rows already added stay and can be undone. */
+  cancel(importId: string): void {
+    this.ctx.session.requireUser();
+    if (this.pending.has(importId)) this.stopRequested.add(importId);
   }
 
   /** Adds the valid rows. Rows with a problem are kept for the error file. */
   async run(input: unknown): Promise<ImportOutcome> {
-    const { importId, mapping } = importRequestSchema.parse(input);
+    const { importId, mapping, skipDuplicates } = importRequestSchema.parse(input);
     const pending = this.need(importId);
     if (missingRequired(mapping).length > 0) {
       throw new ServiceError('VALIDATION', 'Choose a column for every field marked required.');
     }
     const { rejected, valid } = this.check(pending, mapping);
-    pending.rejected = rejected;
-    const created = await this.requirements.importMany(valid, pending.fileName);
-    return { created: created.length, rejected: rejected.length };
+    const { fresh, duplicates } = this.splitDuplicates(valid);
+    const skip = skipDuplicates !== false;
+    const toAdd = skip ? fresh : valid;
+    const skipped = skip ? duplicates : [];
+    pending.rejected = [
+      ...rejected,
+      ...skipped.map((d) => ({
+        row: d.row.row,
+        reason: `The mobile number is already on ${d.of.number} (${d.of.name}).`,
+        cells: d.row.cells,
+      })),
+    ].sort((a, b) => a.row - b.row);
+
+    this.stopRequested.delete(importId);
+    const result = await this.requirements.importMany(
+      toAdd.map((r) => r.values),
+      pending.fileName,
+      { importId, shouldStop: () => this.stopRequested.has(importId) },
+    );
+    this.stopRequested.delete(importId);
+    return {
+      created: result.created.length,
+      rejected: rejected.length,
+      skipped: skipped.length,
+      stopped: result.stopped,
+      importId,
+    };
   }
 
   /** The rows that were not imported, in their own columns plus the reason, as a workbook the person can fix and re-import. */
@@ -238,7 +309,7 @@ export class ExcelService {
       me: user.id,
     };
     const rejected: (RejectedRow & { cells: string[] })[] = [];
-    const valid: ImportedValues[] = [];
+    const valid: CheckedRow[] = [];
     for (const cells of pending.rows) {
       const rowNumber = Number(cells[cells.length - 1]);
       const byTarget: Partial<Record<ImportTargetKey, string>> = {};
@@ -247,10 +318,33 @@ export class ExcelService {
         if (at >= 0) byTarget[t.key] = cells[at] ?? '';
       }
       const result = convertRow(byTarget, ctx);
-      if (result.ok) valid.push(result.values);
-      else rejected.push({ row: rowNumber, reason: result.reason, cells: cells.slice(0, -1) });
+      const own = cells.slice(0, -1);
+      if (result.ok) valid.push({ row: rowNumber, cells: own, values: result.values });
+      else rejected.push({ row: rowNumber, reason: result.reason, cells: own });
     }
     return { rejected, valid };
+  }
+
+  /**
+   * Splits the valid rows into new people and rows whose mobile number is already on a record, or on an earlier
+   * row of the same file. A row is a duplicate of the first record or row that has the number.
+   */
+  private splitDuplicates(valid: CheckedRow[]) {
+    const known = this.requirements.contactIndex();
+    const fresh: CheckedRow[] = [];
+    const duplicates: { row: CheckedRow; of: { number: string; name: string } }[] = [];
+    for (const row of valid) {
+      const numbers = [row.values.contact, row.values.altContact].filter((n): n is string => !!n);
+      const hit = numbers.map((n) => known.get(n)).find((m) => m !== undefined);
+      if (hit) {
+        duplicates.push({ row, of: hit });
+        continue;
+      }
+      fresh.push(row);
+      for (const n of numbers)
+        known.set(n, { id: '', number: `row ${row.row} of this file`, name: row.values.name });
+    }
+    return { fresh, duplicates };
   }
 
   private labeller() {

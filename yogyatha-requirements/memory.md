@@ -1,0 +1,74 @@
+# Yogyatha Requirements Tracker: progress notes
+
+Last updated: 2026-12-24. Read this first when you resume work.
+
+## Where things are
+
+- App: `yogyatha-requirements/` (Electron, React 18, TypeScript). Its own git repo on `master`, no remote.
+- Kit with the prompts and docs: `yogyatha-copilot-kit/yogyatha-kit/` (`PROMPTS.md`, `docs/01` to `docs/07`).
+- Figma reference images: `Yogyatha Requirements Tracker - Desktop App (1)/`.
+- The outer folder `RequirementsMatchingTool` is a second git repo on `main` that also tracks the app files (commit `aa8370a`).
+- `docs/07-decisions.md` overrides docs 01 to 06.
+
+## How we work
+
+One phase at a time. Short plan, build, then unit tests plus one Playwright test. Run `pnpm lint`, `pnpm typecheck`, `pnpm test`. Report pass or fail for each "Done when" item. Stop and wait for approval. Commit only when asked.
+
+## Done
+
+- Phase 0 to 2: project setup, design system and shell, data layer (cache, outbox, sync engine, demo storage).
+- Phase 3: requirement form (view, edit, call notes, locked Name, provisional numbers).
+- Phase 4, built so far:
+  - Requirements list (screen 2): filters, search, selection, scrolling that draws only visible rows.
+  - View, Edit and Delete icons. Delete dialog (screen 8) and soft delete.
+  - Admin "Deleted (N)" dialog to restore records.
+  - Excel import (column mapping, preview, rejected-rows file) and Excel export.
+  - Speed: list, filter and search on 20,000 rows under 200 ms in the service.
+- Latest checks (before today's edits): lint clean, typecheck clean, 193 unit tests passing.
+- Commits: app repo `8696f5a`, outer repo `aa8370a`.
+
+## Done 2026-12-24 (not yet committed)
+
+- Phase 4 finished and reported: 20,000-row e2e fixed and passing, quit-time crash fixed (`SyncEngine.shutdown`), import 132 s down to about 27 s, sync works in 20 ms slices.
+- Product review done (`improvements.md`) and the owner answered the four open questions (see docs/07 section F): warn on duplicates, export open to everyone, add the follow-up date, move Phase 10 earlier.
+- Built from the review: duplicate-number warning (form and import), import Stop / Undo / large-import confirmation, daily local backup (last 7), follow-up date with Due today and Overdue chips, copy number and WhatsApp on list rows, remembered list filters, wider search, demo-mode banner, waiting-changes count when offline.
+- Docs updated: docs/03 (new fields), docs/06 (build order), docs/07 section F.
+- Checks: lint clean, typecheck clean, 213 unit tests pass, all 8 e2e tests pass.
+
+## Pending
+
+1. Owner approval of Phase 4 and of the new additions. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+2. Next phase by the new order: Phase 5 (admin form settings), then Phase 10 (Google Sheets, sign-in, Files and sync), then 6, 7, 8, 9, 11.
+3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 06 and 07 of the app.
+4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
+5. New fields (`followUpOn`, `importId`, `importFile`) need columns in the Google Sheet when the Sheets adapter is built.
+
+## Phase 4 differences from the design (to report)
+
+- No Figma design for: the Export button, the admin "Deleted (N)" dialog, the import mapping and result dialog.
+- List sorted by record number (newest first; unshared records first).
+- Location column shows the area only, without the city.
+- Requirement column text is built from the record's own fields, so wording differs from the sample text in the design.
+- View and Edit both open the form.
+- Photo count shows 0 until Phase 6.
+- Party filter uses party colours when a party is chosen.
+- Sample data has 30 records, not 152.
+- Added `exceljs` (it is in the docs/04 stack).
+- Import limits: 20,000 rows and 200 columns. An import can create new pending area options.
+- Changed LocalCache (hot row cache, batch writes) and SyncEngine (hold during import, push bursts, shutdown).
+- Temporary sample links removed from `/design`.
+- The packaged installer was not rebuilt.
+
+## Later phases
+
+- Phase 5 onward: do not start until Phase 4 is approved.
+- Photos and files (Phase 6), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
+
+## Rules to keep
+
+- Do not invent screens, fields, colours or wording. The design wins over the docs. Report every difference.
+- No raw hex colours in components. All user-facing text goes in `src/renderer/strings.ts`.
+- Fixed stack. Approved extras only: TanStack Query and Table, `chokidar`, `lucide-react`, `ulid`, `@dnd-kit/core`, `googleapis`, `exceljs`. Ask before adding anything else.
+- Secrets go in Electron `safeStorage` or a gitignored `.env`. Never commit, log or send them to the renderer. Do not paste keys in chat.
+- Electron security: context isolation on, no node integration, sandbox on, strict CSP with no inline styles, typed preload bridge, Zod check on every IPC call, file paths chosen only through system dialogs in the main process.
+- If a requirement is unclear, ask one short question before guessing.

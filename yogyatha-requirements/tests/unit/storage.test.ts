@@ -180,6 +180,27 @@ describe('LocalCache and SyncEngine', () => {
     expect(engine.conflicts()).toHaveLength(1);
   });
 
+  it('shutdown waits for a sync in progress, and leaves what it did not reach queued', async () => {
+    const { cache, engine, adapter } = makeRig();
+    for (let i = 0; i < 5; i += 1) {
+      cache.createLocal('requirements', makeRequirement({ id: `r${i}`, name: `Person ${i}` }), now);
+    }
+    // The shared database answers slowly, so the sync is still pushing when the app is closed.
+    const create = adapter.create.bind(adapter) as (...args: unknown[]) => Promise<unknown>;
+    (adapter as unknown as { create: typeof create }).create = async (...args) => {
+      await new Promise<void>((resume) => setTimeout(resume, 10));
+      return create(...args);
+    };
+    const running = engine.syncNow();
+    await new Promise<void>((resume) => setTimeout(resume, 15));
+    await engine.shutdown();
+    // Nothing is still touching the database, so closing it now is safe.
+    expect(() => cache.close()).not.toThrow();
+    await running;
+    // A closed engine starts no new sync.
+    expect((await engine.syncNow()).kind).not.toBe('syncing');
+  });
+
   describe('conflicts', () => {
     async function conflicted() {
       const rig = makeRig();

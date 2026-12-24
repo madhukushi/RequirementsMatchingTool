@@ -4,6 +4,7 @@ import type { ImportFileInfo, ImportOutcome, ImportPreview } from '../../../shar
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { SelectField } from '../../components/SelectField';
+import { Toggle } from '../../components/Toggle';
 import { strings } from '../../strings';
 import styles from './ImportDialog.module.css';
 
@@ -11,6 +12,8 @@ interface ImportDialogProps {
   /** The file the person picked. The dialog is open while this is set. */
   file: ImportFileInfo | null;
   onClose: () => void;
+  /** An admin can undo an import straight after it. */
+  isAdmin: boolean;
   /** Called when the import has added records, so the list reloads. */
   onImported: () => void;
 }
@@ -24,12 +27,19 @@ export function ImportDialog(props: ImportDialogProps) {
   return props.file ? <ImportBody key={props.file.importId} {...props} file={props.file} /> : null;
 }
 
-function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: ImportFileInfo }) {
+/** From this many rows on, the person confirms the column choices before the import starts. */
+const confirmFrom = 1000;
+
+function ImportBody({ file, onClose, onImported, isAdmin }: ImportDialogProps & { file: ImportFileInfo }) {
   const [mapping, setMapping] = useState<ImportMapping>(file.suggested);
   const [checked, setChecked] = useState<{ for: ImportMapping; result: ImportPreview } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [message, setMessage] = useState('');
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
+  const [confirmed, setConfirmed] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [undone, setUndone] = useState(false);
   const importId = file.importId;
 
   // Check the rows again whenever the person changes a column. The result is only used for the mapping it was made for.
@@ -53,7 +63,7 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
   async function run() {
     setBusy(true);
     setMessage('');
-    const res = await window.api.excel.runImport({ importId, mapping });
+    const res = await window.api.excel.runImport({ importId, mapping, skipDuplicates });
     setBusy(false);
     if (!res.ok) {
       setMessage(strings.import.importFailed);
@@ -63,6 +73,23 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
     if (res.data.created > 0) onImported();
   }
 
+  async function stop() {
+    setStopping(true);
+    await window.api.excel.cancelImport(importId);
+  }
+
+  async function undo() {
+    setMessage('');
+    const res = await window.api.requirements.undoImport(importId);
+    if (!res.ok) {
+      setMessage(strings.import.undoFailed);
+      return;
+    }
+    setUndone(true);
+    setMessage(strings.import.undone(res.data));
+    onImported();
+  }
+
   async function saveRejected() {
     setMessage('');
     const res = await window.api.excel.saveImportErrors(importId);
@@ -70,7 +97,9 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
     else if (res.data) setMessage(strings.import.rejectedSaved(res.data.count));
   }
 
-  const ready = preview?.valid ?? 0;
+  const duplicates = preview?.duplicates ?? 0;
+  const ready = (preview?.valid ?? 0) - (skipDuplicates ? duplicates : 0);
+  const needsConfirm = ready >= confirmFrom && !confirmed;
 
   return (
     <Dialog
@@ -80,13 +109,27 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
       wide
       actions={
         outcome ? (
-          <Button onClick={onClose}>{strings.import.close}</Button>
+          <>
+            {isAdmin && outcome.created > 0 && (
+              <Button variant="secondary" disabled={undone} onClick={() => void undo()}>
+                {strings.import.undo}
+              </Button>
+            )}
+            <Button onClick={onClose}>{strings.import.close}</Button>
+          </>
+        ) : busy ? (
+          <Button variant="secondary" disabled={stopping} onClick={() => void stop()}>
+            {stopping ? strings.import.stopping : strings.import.stop}
+          </Button>
         ) : (
           <>
             <Button variant="secondary" onClick={onClose}>
               {strings.common.cancel}
             </Button>
-            <Button disabled={busy || missing.length > 0 || ready === 0} onClick={() => void run()}>
+            <Button
+              disabled={busy || missing.length > 0 || ready === 0 || needsConfirm}
+              onClick={() => void run()}
+            >
               {busy ? strings.import.importing : strings.import.doImport(ready)}
             </Button>
           </>
@@ -96,9 +139,11 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
       {outcome && (
         <div className={styles.stack}>
           <p role="status">{strings.import.done(outcome.created)}</p>
-          {outcome.rejected > 0 && (
+          {outcome.stopped && <p>{strings.import.stoppedNote(outcome.created)}</p>}
+          {outcome.skipped > 0 && <p>{strings.import.skippedDuplicates(outcome.skipped)}</p>}
+          {outcome.rejected + outcome.skipped > 0 && (
             <>
-              <p>{strings.import.skipped(outcome.rejected)}</p>
+              <p>{strings.import.skipped(outcome.rejected + outcome.skipped)}</p>
               <div>
                 <Button variant="secondary" onClick={() => void saveRejected()}>
                   {strings.import.saveRejected}
@@ -155,7 +200,27 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
             <p role="status">{strings.import.checking}</p>
           ) : (
             <div role="status" className={styles.stack}>
-              <p>{strings.import.ready(preview.valid)}</p>
+              <p>{strings.import.ready(ready)}</p>
+              {duplicates > 0 && (
+                <>
+                  <p>{strings.import.duplicates(duplicates)}</p>
+                  <ul className={styles.problems}>
+                    {preview.duplicateExamples.map((d) => (
+                      <li key={d.row} className="text-small">
+                        {strings.import.duplicateLine(d.row, d.name, d.number)}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={styles.confirm}>
+                    <Toggle
+                      checked={skipDuplicates}
+                      onChange={setSkipDuplicates}
+                      label={strings.import.skipDuplicates}
+                    />
+                    <span>{strings.import.skipDuplicates}</span>
+                  </div>
+                </>
+              )}
               {preview.rejected > 0 && (
                 <>
                   <p>{strings.import.problems(preview.rejected)}</p>
@@ -171,6 +236,16 @@ function ImportBody({ file, onClose, onImported }: ImportDialogProps & { file: I
                   )}
                 </>
               )}
+            </div>
+          )}
+          {ready >= confirmFrom && (
+            <div className={styles.confirm}>
+              <Toggle
+                checked={confirmed}
+                onChange={setConfirmed}
+                label={strings.import.confirmLarge(ready)}
+              />
+              <span>{strings.import.confirmLarge(ready)}</span>
             </div>
           )}
           {message && <p role="alert">{message}</p>}

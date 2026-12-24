@@ -36,5 +36,7 @@ export {
   List,
   Paperclip,
   IndianRupee,
+  Copy,
+  MessageCircle,
 } from 'lucide-react';
 export type { LucideIcon } from 'lucide-react';

@@ -8,14 +8,15 @@ import { RequirementsScreen } from '../../src/renderer/screens/requirements/Requ
 import type { PhotoRef } from '../../src/shared/types';
 import { demoAdmin, demoStaff } from '../../src/renderer/state/session';
 import { installFakeApi } from './fakeApi';
-import { addManyRecords, makeBackendRig } from './helpers';
+import { addManyRecords, makeBackendRig, newBuyerValues } from './helpers';
 
 afterEach(cleanup);
 
-async function openList(admin = false) {
+async function openList(admin = false, prepare?: (rig: Awaited<ReturnType<typeof makeBackendRig>>) => void) {
   const rig = await makeBackendRig(admin ? 'u-admin' : 'u-priya');
   // Keep new changes on this PC, so the outbox can be read.
   rig.adapter.setOffline(true);
+  prepare?.(rig);
   const fake = installFakeApi(rig);
   const navigate = vi.fn();
   const view = render(<RequirementsScreen me={admin ? demoAdmin : demoStaff} navigate={navigate} />);
@@ -441,5 +442,168 @@ describe('Import from and export to Excel', () => {
     const book = new ExcelJS.Workbook();
     await book.xlsx.readFile(files.export);
     expect(book.worksheets[0]?.rowCount).toBe(2);
+  });
+});
+
+/** Sets the follow-up day of a record, a number of days from the clock's today. */
+function setFollowUp(rig: Awaited<ReturnType<typeof makeBackendRig>>, id: string, offsetDays: number) {
+  const r = rig.requirements.get(id).requirement;
+  if (!r) throw new Error('missing');
+  const day = new Date(rig.ctx.clock().getTime() + offsetDays * 86_400_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  rig.requirements.saveChanges({
+    id,
+    baseVersion: r.version,
+    values: {
+      party: r.party,
+      name: r.name,
+      locationText: r.locationText,
+      contact: r.contact,
+      stage: r.stage,
+      handledBy: r.handledBy,
+      data: r.data,
+      followUpOn: `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`,
+    },
+  });
+}
+
+describe('Follow-ups, copy, WhatsApp and remembered filters', () => {
+  it('counts my follow-ups, filters to them, and marks an overdue one in red text', async () => {
+    await openList(false, (rig) => {
+      const karthik = rig.requirements.list({ search: 'YR-0148' })[0];
+      const mine = rig.requirements.list({ handledBy: 'u-priya', stage: 'called' })[0];
+      setFollowUp(rig, karthik?.id ?? '', -2);
+      setFollowUp(rig, mine?.id ?? '', 0);
+    });
+    const overdue = await screen.findByRole('button', { name: 'Overdue (1)' });
+    const today = screen.getByRole('button', { name: 'Due today (1)' });
+    expect(
+      within(rowFor('Karthik Raman')).getByText(/^Overdue: follow up \d{1,2} \w{3}$/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(overdue);
+    await waitFor(() => expect(dataRows()).toHaveLength(1));
+    expect(overdue).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dataRows()[0] as HTMLElement).getByText('Karthik Raman')).toBeInTheDocument();
+
+    fireEvent.click(overdue);
+    fireEvent.click(today);
+    await waitFor(() => expect(dataRows()).toHaveLength(1));
+    expect(within(dataRows()[0] as HTMLElement).queryByText('Karthik Raman')).not.toBeInTheDocument();
+  });
+
+  it('copies a number and opens WhatsApp for the record', async () => {
+    const { whatsApp } = await openList();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy the number of Karthik Raman' }));
+    await screen.findByText('Copied 98400 00112.');
+    expect(writeText).toHaveBeenCalledWith('98400 00112');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WhatsApp for Karthik Raman' }));
+    await waitFor(() => expect(whatsApp).toEqual(['https://wa.me/919840000112']));
+  });
+
+  it('remembers the party filter for the next visit', async () => {
+    await openList();
+    fireEvent.click(screen.getByRole('radio', { name: 'Buyers' }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Buyers' })).toBeChecked());
+    cleanup();
+    await openList();
+    expect(screen.getByRole('radio', { name: 'Buyers' })).toBeChecked();
+    expect(dataRows().length).toBeGreaterThan(0);
+  });
+});
+
+describe('Import: duplicates and undo', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yogyatha-ui-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  async function book(rows: (string | number)[][], name: string) {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Sheet1');
+    rows.forEach((r) => ws.addRow(r));
+    const path = join(dir, name);
+    await wb.xlsx.writeFile(path);
+    return path;
+  }
+
+  it('warns about a number that is already in the app and lets the person leave those rows out or not', async () => {
+    const { files, rig } = await openList();
+    files.import = await book(
+      [
+        ['Name', 'Party', 'Mobile', 'Area'],
+        ['Same As Karthik', 'Buyer', 9840000112, 'Adyar'],
+        ['Fresh Person', 'Buyer', 9840088888, 'Adyar'],
+      ],
+      'dupes.xlsx',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Import from Excel' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Import from Excel' }, slow);
+    expect(
+      await within(dialog).findByText(
+        '1 row has a mobile number that is already in the app or earlier in your file.',
+        {},
+        slow,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Row 2: same number as Karthik Raman (YR-0148)')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 row is ready to import.')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Leave out these rows' }));
+    expect(await within(dialog).findByText('2 rows are ready to import.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Leave out these rows' }));
+
+    const before = rig.requirements.count();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Import 1 row' }));
+    expect(await within(dialog).findByText('1 requirement was added.', {}, slow)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('1 row was left out because the number is already in the app.'),
+    ).toBeInTheDocument();
+    expect(rig.requirements.count()).toBe(before + 1);
+    // Staff cannot undo an import.
+    expect(within(dialog).queryByRole('button', { name: 'Undo this import' })).not.toBeInTheDocument();
+  });
+
+  it('an admin can undo the import straight away, and from the Deleted list', async () => {
+    const { files, rig } = await openList(true);
+    files.import = await book(
+      [
+        ['Name', 'Party', 'Mobile', 'Area'],
+        ['Undo One', 'Buyer', 9840055551, 'Adyar'],
+        ['Undo Two', 'Seller', 9840055552, 'Adyar'],
+      ],
+      'undo.xlsx',
+    );
+    const before = rig.requirements.count();
+    fireEvent.click(screen.getByRole('button', { name: 'Import from Excel' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Import from Excel' }, slow);
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Import 2 rows' }, slow));
+    await within(dialog).findByText('2 requirements were added.', {}, slow);
+    expect(rig.requirements.count()).toBe(before + 2);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Undo this import' }));
+    expect(
+      await within(dialog).findByText(
+        'Removed 2 requirements. An admin can restore them from Deleted.',
+        {},
+        slow,
+      ),
+    ).toBeInTheDocument();
+    expect(rig.requirements.count()).toBe(before);
+  });
+
+  it('lists recent imports in the Deleted dialog with an Undo button', async () => {
+    const { rig } = await openList(true);
+    await rig.requirements.importMany(
+      [newBuyerValues({ name: 'Listed Import', contact: '9840066661' })],
+      'recent.xlsx',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Deleted \(\d+\)$/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Deleted requirements' });
+    expect(await within(dialog).findByText(/^recent\.xlsx: 1 requirement added /)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Undo import recent.xlsx' }));
+    await waitFor(() => expect(within(dialog).queryByText(/^recent\.xlsx: /)).not.toBeInTheDocument());
+    expect(rig.requirements.list({ search: 'Listed Import' })).toHaveLength(0);
   });
 });

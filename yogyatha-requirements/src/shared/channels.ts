@@ -16,6 +16,11 @@ export const channels = {
     restore: 'requirements:restore',
     listDeleted: 'requirements:listDeleted',
     purgeExpired: 'requirements:purgeExpired',
+    duplicates: 'requirements:duplicates',
+    followUpCounts: 'requirements:followUpCounts',
+    recentImports: 'requirements:recentImports',
+    undoImport: 'requirements:undoImport',
+    openWhatsApp: 'requirements:openWhatsApp',
   },
   excel: {
     chooseImport: 'excel:chooseImport',
@@ -23,6 +28,7 @@ export const channels = {
     runImport: 'excel:runImport',
     saveImportErrors: 'excel:saveImportErrors',
     exportList: 'excel:exportList',
+    cancelImport: 'excel:cancelImport',
   },
   callNotes: {
     list: 'callNotes:list',

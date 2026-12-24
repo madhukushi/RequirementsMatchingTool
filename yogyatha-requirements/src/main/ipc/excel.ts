@@ -31,6 +31,7 @@ export function registerExcelHandlers(excel: ExcelService): void {
 
   handle(c.previewImport, importRequestSchema, (x) => excel.preview(x));
   handle(c.runImport, importRequestSchema, (x) => excel.run(x));
+  handle(c.cancelImport, z.string().min(1), (importId) => (excel.cancel(importId), null));
 
   async function savePath(defaultName: string, title: string): Promise<string | null> {
     const options = { title, defaultPath: defaultName, filters: excelFilter };

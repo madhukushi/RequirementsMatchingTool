@@ -29,6 +29,16 @@
 .headerSelect > :last-child {
   width: 150px;
 }
+.linkButton {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
 .draft {
   padding: 2px 8px;
   color: var(--color-seller);

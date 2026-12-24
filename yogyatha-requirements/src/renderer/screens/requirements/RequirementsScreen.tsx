@@ -4,11 +4,12 @@ import { requirementSummary } from '../../../shared/summary';
 import type { Requirement } from '../../../shared/types';
 import { formatMobile } from '../../../shared/validation';
 import { Button } from '../../components/Button';
+import { Chip } from '../../components/Chip';
 import { Field } from '../../components/Field';
 import { PartyTag } from '../../components/PartyTag';
 import { SelectField } from '../../components/SelectField';
 import { Table, type Column } from '../../components/Table';
-import { Eye, FolderOpen, Pencil, Search, Trash2 } from '../../components/icons';
+import { Copy, Eye, FolderOpen, MessageCircle, Pencil, Search, Trash2 } from '../../components/icons';
 import { useSyncStatus } from '../../hooks/useSyncStatus';
 import { newPath, recordPath } from '../../routes';
 import { PageHeader } from '../../shell/PageHeader';
@@ -18,11 +19,19 @@ import { DeleteRequirementDialog, type DeleteTarget } from './DeleteRequirementD
 import { DeletedDialog } from './DeletedDialog';
 import { ImportDialog } from './ImportDialog';
 import { PartyFilter } from './PartyFilter';
-import { hasFilters, useRequirementList } from './useRequirementList';
+import { hasFilters, queryOf, useRequirementList } from './useRequirementList';
 import styles from './RequirementsScreen.module.css';
 
 /** The list shows the area on its own ("Velachery"). The form and the search keep the full text ("Velachery, Chennai"). */
 const areaName = (text: string) => text.split(',')[0]?.trim() ?? text;
+
+/** "25 Dec" for a follow-up day (YYYY-MM-DD), read in the local calendar. */
+const dayLabel = (day: string) =>
+  new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 interface RequirementsScreenProps {
   me: SessionUser;
@@ -32,7 +41,7 @@ interface RequirementsScreenProps {
 /** Screen 2 (and 8, the delete dialog): every requirement, with filters, search, selection and virtual scrolling. */
 export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
   const isAdmin = me.role === 'admin';
-  const list = useRequirementList(isAdmin);
+  const list = useRequirementList(isAdmin, me.id);
   const sync = useSyncStatus();
   const [selected, setSelected] = useState('');
   const [lastVisible, setLastVisible] = useState(-1);
@@ -45,6 +54,21 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
   const filtered = hasFilters(filters);
 
   const open = useCallback((id: string) => navigate(recordPath(id)), [navigate]);
+  const today = localToday();
+
+  async function copyNumber(r: Requirement) {
+    try {
+      await navigator.clipboard.writeText(formatMobile(r.contact));
+      setNotice(strings.list.copied(formatMobile(r.contact)));
+    } catch {
+      setNotice(strings.list.copyFailed);
+    }
+  }
+
+  async function openWhatsApp(r: Requirement) {
+    const res = await window.api.requirements.openWhatsApp(r.id);
+    if (!res.ok) setNotice(strings.list.whatsAppFailed);
+  }
 
   const columns = useMemo<readonly Column<Requirement>[]>(
     () => [
@@ -55,7 +79,18 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
         render: (r) => (
           <div className={styles.nameCell}>
             <span className={`${styles.name} text-body-strong`}>{r.name}</span>
-            <span className={`${styles.number} text-small`}>{r.number}</span>
+            <span className={styles.metaLine}>
+              <span className={`${styles.number} text-small`}>{r.number}</span>
+              {r.followUpOn && r.waitingOn !== 'none' && (
+                <span
+                  className={`${styles.followUp} ${r.followUpOn < today ? styles.overdue : ''} text-small`}
+                >
+                  {r.followUpOn < today
+                    ? strings.list.overdueOn(dayLabel(r.followUpOn))
+                    : strings.list.followUpOn(dayLabel(r.followUpOn))}
+                </span>
+              )}
+            </span>
           </div>
         ),
       },
@@ -85,7 +120,33 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
         key: 'contact',
         header: strings.list.columns.contact,
         className: styles.colContact,
-        render: (r) => formatMobile(r.contact),
+        render: (r) => (
+          <div className={styles.contactCell}>
+            <span className={styles.number}>{formatMobile(r.contact)}</span>
+            <button
+              type="button"
+              className={styles.miniButton}
+              aria-label={strings.list.copyNumber(r.name)}
+              onClick={(e) => {
+                e.stopPropagation();
+                void copyNumber(r);
+              }}
+            >
+              <Copy size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.miniButton}
+              aria-label={strings.list.whatsApp(r.name)}
+              onClick={(e) => {
+                e.stopPropagation();
+                void openWhatsApp(r);
+              }}
+            >
+              <MessageCircle size={14} aria-hidden="true" />
+            </button>
+          </div>
+        ),
       },
       {
         key: 'stage',
@@ -144,7 +205,7 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
         ),
       },
     ],
-    [labelOf, stageLabel, userName, open],
+    [labelOf, stageLabel, userName, open, today],
   );
 
   async function chooseImport() {
@@ -156,14 +217,7 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
 
   async function exportList() {
     setNotice('');
-    const query = {
-      ...(filters.party !== 'all' ? { party: filters.party } : {}),
-      ...(filters.propertyType ? { propertyType: filters.propertyType } : {}),
-      ...(filters.locationId ? { locationId: filters.locationId } : {}),
-      ...(filters.stage ? { stage: filters.stage } : {}),
-      ...(filters.search.trim() ? { search: filters.search.trim() } : {}),
-    };
-    const res = await window.api.excel.exportList(query);
+    const res = await window.api.excel.exportList(queryOf(filters));
     if (!res.ok) setNotice(strings.list.exportFailed);
     else if (res.data) setNotice(strings.list.exported(res.data.count));
   }
@@ -171,7 +225,9 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
   const offline = sync.kind === 'offline';
   const subtitle =
     list.phase === 'ready' &&
-    (offline ? strings.list.subtitleOffline(list.total) : strings.list.subtitle(list.total));
+    (offline
+      ? strings.list.subtitleOffline(list.total, sync.kind === 'offline' ? sync.waiting : 0)
+      : strings.list.subtitle(list.total));
 
   const showing = Math.min(Math.max(lastVisible + 1, 0), list.rows.length);
   const footer =
@@ -259,6 +315,21 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
           </div>
         </div>
 
+        {/* The follow-up choices have no Figma design. They use the existing Chip. */}
+        <div className={styles.followStrip} role="group" aria-label={strings.list.myFollowUps}>
+          <span className="text-small-strong">{strings.list.myFollowUps}</span>
+          <Chip
+            label={strings.list.dueToday(list.followUps.today)}
+            selected={filters.followUp === 'today'}
+            onToggle={(on) => list.change({ followUp: on ? 'today' : '', handledBy: on ? me.id : '' })}
+          />
+          <Chip
+            label={strings.list.overdue(list.followUps.overdue)}
+            selected={filters.followUp === 'overdue'}
+            onToggle={(on) => list.change({ followUp: on ? 'overdue' : '', handledBy: on ? me.id : '' })}
+          />
+        </div>
+
         {notice && (
           <p role="status" className={`${styles.notice} text-small-strong`}>
             {notice}
@@ -310,13 +381,22 @@ export function RequirementsScreen({ me, navigate }: RequirementsScreenProps) {
           open={showDeleted}
           onClose={() => setShowDeleted(false)}
           userName={userName}
+          onImportUndone={(n) => {
+            setNotice(strings.import.undone(n));
+            list.reload();
+          }}
           onRestored={(name) => {
             setNotice(strings.recycle.restored(name));
             list.reload();
           }}
         />
       )}
-      <ImportDialog file={importFile} onClose={() => setImportFile(null)} onImported={() => list.reload()} />
+      <ImportDialog
+        file={importFile}
+        isAdmin={isAdmin}
+        onClose={() => setImportFile(null)}
+        onImported={() => list.reload()}
+      />
     </div>
   );
 }

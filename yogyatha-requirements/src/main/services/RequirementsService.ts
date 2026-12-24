@@ -31,7 +31,9 @@ export const requirementQuerySchema = z
     waitingOn: waitingOnSchema.optional(),
     locationId: z.string().optional(),
     propertyType: z.string().optional(),
-    /** Matches name, record number, location and contact. */
+    /** Records with a follow-up date: due today, past due, or either (today or earlier). Closed records are left out. */
+    followUp: z.enum(['today', 'overdue', 'due']).optional(),
+    /** Matches name, record number, location, contact, builder, and the text fields of the form. */
     search: z.string().optional(),
   })
   .default({});
@@ -73,12 +75,46 @@ export interface DraftSummary {
   updatedAt: string;
 }
 
+export interface ImportResult {
+  created: Requirement[];
+  importId: string;
+  /** The person stopped the import before the last row. */
+  stopped: boolean;
+}
+
 export interface DeletedRequirement {
   requirement: Requirement;
   purgeAt: string;
 }
 
 const dayMs = 24 * 60 * 60 * 1000;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** A date as YYYY-MM-DD in the local calendar, the way a follow-up day is stored. */
+export const localDay = (d: Date): string =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** An admin can undo an import for this many days. */
+export const undoImportDays = 7;
+
+export interface DuplicateMatch {
+  id: string;
+  number: string;
+  name: string;
+}
+
+export interface RecentImport {
+  importId: string;
+  file: string;
+  /** Records from this import that are still live. */
+  count: number;
+  at: string;
+}
+
+export interface FollowUpCounts {
+  today: number;
+  overdue: number;
+}
 
 const numberOf = (r: Requirement) => Number.parseInt(r.number.slice(3), 10) || 0;
 
@@ -102,7 +138,10 @@ const searchText = new WeakMap<Requirement, string>();
 function haystack(r: Requirement): string {
   let text = searchText.get(r);
   if (text === undefined) {
-    text = normaliseText(`${r.name} ${r.number} ${r.locationText} ${r.contact}`);
+    const formText = Object.values(r.data).filter((v): v is string => typeof v === 'string');
+    text = normaliseText(
+      [r.name, r.number, r.locationText, r.contact, r.builderText ?? '', ...formText].join(' '),
+    );
     searchText.set(r, text);
   }
   return text;
@@ -118,9 +157,17 @@ export class RequirementsService {
     this.ctx.session.requireUser();
     const q = requirementQuerySchema.parse(query);
     const needle = q.search ? normaliseText(q.search) : '';
+    const today = q.followUp ? localDay(this.ctx.clock()) : '';
     return this.ctx.cache
       .list('requirements')
       .filter((r) => {
+        if (q.followUp) {
+          const day = r.followUpOn;
+          if (!day || r.waitingOn === 'none') return false;
+          if (q.followUp === 'today' && day !== today) return false;
+          if (q.followUp === 'overdue' && day >= today) return false;
+          if (q.followUp === 'due' && day > today) return false;
+        }
         if (q.party && r.party !== q.party) return false;
         if (q.stage && r.stage !== q.stage) return false;
         if (q.handledBy && r.handledBy !== q.handledBy) return false;
@@ -195,7 +242,10 @@ export class RequirementsService {
    * Save changes: writes the record to this PC and queues it for the shared database, then starts a sync.
    * Throws STALE when the record changed since the user opened it, unless `force` is set.
    */
-  saveChanges(input: unknown, opts: { bulk?: boolean } = {}): Requirement {
+  saveChanges(
+    input: unknown,
+    opts: { bulk?: boolean; importId?: string; importFile?: string } = {},
+  ): Requirement {
     const user = this.ctx.session.requireUser();
     const parsed = saveChangesSchema.safeParse(input);
     if (!parsed.success) {
@@ -228,6 +278,7 @@ export class RequirementsService {
         builderText: _builderText,
         gpsUrl: _gps,
         altContact: _alt,
+        followUpOn: _followUp,
         ...kept
       } = existing;
       saved = requirementSchema.parse({
@@ -255,6 +306,7 @@ export class RequirementsService {
         ...this.fields(values, links),
         waitingOn: values.waitingOn ?? waitingOnForStage(stage),
         formVersion,
+        ...(opts.importId ? { importId: opts.importId, importFile: opts.importFile } : {}),
       });
       this.ctx.cache.createLocal('requirements', saved, now);
       if (!opts.bulk) {
@@ -295,16 +347,29 @@ export class RequirementsService {
    * the audit log gets one line for the whole file instead of one per row.
    * The rows are added in small batches with a pause between them, so a file of 20,000 rows does not freeze the window.
    */
-  async importMany(rows: readonly RequirementValuesInput[], source: string): Promise<Requirement[]> {
+  async importMany(
+    rows: readonly RequirementValuesInput[],
+    source: string,
+    opts: { importId?: string; shouldStop?: () => boolean } = {},
+  ): Promise<ImportResult> {
     this.ctx.session.requireUser();
+    const importId = opts.importId ?? this.ctx.newId();
     const created: Requirement[] = [];
+    let stopped = false;
     const release = this.ctx.engine.hold(); // no sync until every row is in
     try {
       for (let i = 0; i < rows.length; i += importBatch) {
+        // A person can stop an import. The rows already added stay, and the import can be undone.
+        if (opts.shouldStop?.()) {
+          stopped = true;
+          break;
+        }
         const batch = rows.slice(i, i + importBatch);
         // One commit to disk for the whole batch, instead of one per row.
         this.ctx.cache.batch(() => {
-          for (const values of batch) created.push(this.saveChanges({ values }, { bulk: true }));
+          for (const values of batch) {
+            created.push(this.saveChanges({ values }, { bulk: true, importId, importFile: source }));
+          }
         });
         await new Promise<void>((resume) => setImmediate(resume));
       }
@@ -317,11 +382,121 @@ export class RequirementsService {
         'create',
         'requirements',
         created[0]?.id ?? '',
-        `Imported ${created.length} requirements from ${source}`,
+        `Imported ${created.length} requirements from ${source}${stopped ? ' (stopped before the end)' : ''}`,
       );
       syncSoon(this.ctx);
     }
-    return created;
+    return { created, importId, stopped };
+  }
+
+  /**
+   * Admin only: the imports of the last 7 days that still have live records. Each can be undone as a whole.
+   */
+  recentImports(): RecentImport[] {
+    this.ctx.session.requireAdmin();
+    const cutoff = this.ctx.clock().getTime() - undoImportDays * dayMs;
+    const groups = new Map<string, RecentImport>();
+    for (const r of this.ctx.cache.list('requirements', { unordered: true })) {
+      if (!r.importId || new Date(r.createdAt).getTime() < cutoff) continue;
+      const g = groups.get(r.importId);
+      if (g) {
+        g.count += 1;
+        if (r.createdAt < g.at) g.at = r.createdAt;
+      } else {
+        groups.set(r.importId, { importId: r.importId, file: r.importFile ?? '', count: 1, at: r.createdAt });
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /**
+   * Admin only: deletes every live record that came from one import. They go to the same 30-day recycle list as any
+   * deleted record, so even an undo can be restored. Records edited since the import are removed too, so the screen
+   * tells the admin how many there are before they confirm.
+   */
+  async undoImport(importId: string): Promise<number> {
+    const user = this.ctx.session.requireAdmin();
+    const rows = this.ctx.cache
+      .list('requirements', { unordered: true })
+      .filter((r) => r.importId === importId);
+    if (rows.length === 0) throw new ServiceError('NOT_FOUND', 'Nothing is left from this import.');
+    const cutoff = this.ctx.clock().getTime() - undoImportDays * dayMs;
+    if (rows.some((r) => new Date(r.createdAt).getTime() < cutoff)) {
+      throw new ServiceError('VALIDATION', `An import can be undone for ${undoImportDays} days.`);
+    }
+    const now = nowIso(this.ctx);
+    const release = this.ctx.engine.hold();
+    try {
+      for (let i = 0; i < rows.length; i += importBatch) {
+        const batch = rows.slice(i, i + importBatch);
+        this.ctx.cache.batch(() => {
+          for (const r of batch) this.ctx.cache.softDeleteLocal('requirements', r.id, user.id, now);
+        });
+        await new Promise<void>((resume) => setImmediate(resume));
+      }
+    } finally {
+      release();
+    }
+    writeAudit(
+      this.ctx,
+      'delete',
+      'requirements',
+      rows[0]?.id ?? '',
+      `Undid the import of ${rows[0]?.importFile ?? 'a file'}: removed ${rows.length} requirements`,
+    );
+    syncSoon(this.ctx);
+    return rows.length;
+  }
+
+  /**
+   * Other live records with this mobile number (as the contact or the alternate), for the "already has a record"
+   * warning. Saving is never blocked: a family can share one number.
+   */
+  duplicates(contact: string, exceptId?: string): DuplicateMatch[] {
+    this.ctx.session.requireUser();
+    const digits = contact.replace(/\D/g, '');
+    if (digits.length !== 10) return [];
+    const found: DuplicateMatch[] = [];
+    for (const r of this.ctx.cache.list('requirements', { unordered: true })) {
+      if (r.id === exceptId) continue;
+      if (r.contact === digits || r.altContact === digits) {
+        found.push({ id: r.id, number: r.number, name: r.name });
+        if (found.length === 3) break;
+      }
+    }
+    return found;
+  }
+
+  /** The WhatsApp chat address for the record's contact number (India, +91). */
+  whatsAppUrl(id: string): string {
+    this.ctx.session.requireUser();
+    const req = this.ctx.cache.get('requirements', id);
+    if (!req || req.deletedAt) throw new ServiceError('NOT_FOUND', 'This requirement no longer exists.');
+    return `https://wa.me/91${req.contact}`;
+  }
+
+  /** Every live mobile number (contact and alternate) with the first record that has it. Used by the import check. */
+  contactIndex(): Map<string, DuplicateMatch> {
+    const index = new Map<string, DuplicateMatch>();
+    for (const r of this.ctx.cache.list('requirements', { unordered: true })) {
+      for (const number of [r.contact, r.altContact]) {
+        if (number && !index.has(number)) index.set(number, { id: r.id, number: r.number, name: r.name });
+      }
+    }
+    return index;
+  }
+
+  /** The signed-in person's follow-ups, for the strip above the list. Closed records are left out. */
+  followUpCounts(): FollowUpCounts {
+    const user = this.ctx.session.requireUser();
+    const today = localDay(this.ctx.clock());
+    const counts: FollowUpCounts = { today: 0, overdue: 0 };
+    for (const r of this.ctx.cache.list('requirements', { unordered: true })) {
+      if (r.handledBy !== user.id || !r.followUpOn || r.waitingOn === 'none') continue;
+      if (r.followUpOn === today) counts.today += 1;
+      else if (r.followUpOn < today) counts.overdue += 1;
+    }
+    return counts;
   }
 
   /** Soft delete: the record is hidden and can be restored by an admin for 30 days. */
@@ -427,6 +602,7 @@ export class RequirementsService {
       stage: values.stage,
       handledBy: values.handledBy,
       data: values.data,
+      ...(values.followUpOn ? { followUpOn: values.followUpOn } : {}),
     };
   }
 
@@ -450,7 +626,7 @@ export class RequirementsService {
 
   private stageOption(value: string) {
     return this.ctx.cache
-      .list('listOptions')
+      .list('listOptions', { unordered: true })
       .find((o) => o.listKey === 'stages' && o.value === value && !o.deletedAt);
   }
 

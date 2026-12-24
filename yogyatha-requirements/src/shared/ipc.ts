@@ -17,7 +17,10 @@ import type { ListSummary, SuggestResult } from '../main/services/ListsService';
 import type {
   DeletedRequirement,
   DraftSummary,
+  DuplicateMatch,
+  FollowUpCounts,
   OpenedRequirement,
+  RecentImport,
   RequirementQuery,
 } from '../main/services/RequirementsService';
 import type {
@@ -50,6 +53,9 @@ export type {
   OpenedRequirement,
   DraftSummary,
   DeletedRequirement,
+  DuplicateMatch,
+  FollowUpCounts,
+  RecentImport,
   ImportFileInfo,
   ImportOutcome,
   ImportPreview,
@@ -98,6 +104,16 @@ export interface Api {
     listDeleted(): R<DeletedRequirement[]>;
     /** Admin only. Returns how many records were removed for good. */
     purgeExpired(): R<number>;
+    /** Other records with this mobile number, for the "already has a record" warning. */
+    duplicates(contact: string, exceptId?: string): R<DuplicateMatch[]>;
+    /** The signed-in person's follow-ups that are due today or past due. */
+    followUpCounts(): R<FollowUpCounts>;
+    /** Admin only. Imports of the last 7 days that can still be undone. */
+    recentImports(): R<RecentImport[]>;
+    /** Admin only. Deletes every live record of one import. Returns how many. */
+    undoImport(importId: string): R<number>;
+    /** Opens a WhatsApp chat with the record's contact number in the browser. */
+    openWhatsApp(id: string): R<null>;
   };
 
   excel: {
@@ -109,6 +125,8 @@ export interface Api {
     saveImportErrors(importId: string): R<{ count: number } | null>;
     /** Opens the save picker, then saves what the list shows (the same filters and search). */
     exportList(query?: RequirementQuery): R<{ count: number } | null>;
+    /** Stops a running import after the batch it is on. */
+    cancelImport(importId: string): R<null>;
   };
 
   callNotes: {

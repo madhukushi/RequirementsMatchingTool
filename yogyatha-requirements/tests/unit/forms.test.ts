@@ -10,7 +10,7 @@ import {
   validateForm,
 } from '../../src/renderer/forms/formModel';
 
-const header = { stage: 'new', handledBy: 'u-priya', waitingOn: 'team' as const };
+const header = { stage: 'new', handledBy: 'u-priya', waitingOn: 'team' as const, followUpOn: '' };
 
 describe('price ranges', () => {
   it('reads the ways people type prices', () => {

@@ -9,6 +9,10 @@ export interface ListFilters {
   locationId: string;
   stage: string;
   search: string;
+  /** Only records with a follow-up date that is today, or before today. */
+  followUp: '' | 'today' | 'overdue';
+  /** Only records handled by this person (set by the "My follow-ups" choices). */
+  handledBy: string;
 }
 
 export const noFilters: ListFilters = {
@@ -17,9 +21,35 @@ export const noFilters: ListFilters = {
   locationId: '',
   stage: '',
   search: '',
+  followUp: '',
+  handledBy: '',
 };
 export const hasFilters = (f: ListFilters) =>
-  f.party !== 'all' || !!(f.propertyType || f.locationId || f.stage || f.search.trim());
+  f.party !== 'all' ||
+  !!(f.propertyType || f.locationId || f.stage || f.search.trim() || f.followUp || f.handledBy);
+
+/**
+ * The party, property type, location and stage choices are kept for the next visit, one set per person on this PC.
+ * Search and the follow-up choices start fresh each time.
+ */
+const savedKey = (userId: string) => `yogyatha.listFilters.${userId}`;
+function loadSaved(userId: string): ListFilters {
+  try {
+    const raw = window.localStorage.getItem(savedKey(userId));
+    const saved = raw ? (JSON.parse(raw) as Partial<ListFilters>) : {};
+    const text = (v: unknown) => (typeof v === 'string' ? v : '');
+    const party = saved.party;
+    return {
+      ...noFilters,
+      party: party === 'buyer' || party === 'seller' || party === 'builder' ? party : 'all',
+      propertyType: text(saved.propertyType),
+      locationId: text(saved.locationId),
+      stage: text(saved.stage),
+    };
+  } catch {
+    return noFilters;
+  }
+}
 
 const searchDelay = 120;
 
@@ -33,12 +63,14 @@ export function queryOf(f: ListFilters) {
     ...(f.locationId ? { locationId: f.locationId } : {}),
     ...(f.stage ? { stage: f.stage } : {}),
     ...(f.search.trim() ? { search: f.search.trim() } : {}),
+    ...(f.followUp ? { followUp: f.followUp } : {}),
+    ...(f.handledBy ? { handledBy: f.handledBy } : {}),
   };
 }
 
 /** Loads the requirements for the list, the options for the filters, and keeps them current as filters change. */
-export function useRequirementList(isAdmin: boolean) {
-  const [filters, setFilters] = useState<ListFilters>(noFilters);
+export function useRequirementList(isAdmin: boolean, userId: string) {
+  const [filters, setFilters] = useState<ListFilters>(() => loadSaved(userId));
   const [typed, setTyped] = useState('');
   const [phase, setPhase] = useState<Phase>('loading');
   const [error, setError] = useState('');
@@ -51,6 +83,7 @@ export function useRequirementList(isAdmin: boolean) {
   const [areas, setAreas] = useState<ListOptionRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [version, setVersion] = useState(0);
+  const [followUps, setFollowUps] = useState({ today: 0, overdue: 0 });
 
   // The search box updates at once; the list follows a moment after the last key.
   useEffect(() => {
@@ -68,10 +101,12 @@ export function useRequirementList(isAdmin: boolean) {
       window.api.requirements.list(queryOf(filters)),
       window.api.requirements.count(),
       isAdmin ? window.api.requirements.listDeleted() : Promise.resolve(null),
+      window.api.requirements.followUpCounts(),
     ])
-      .then(([list, count, deleted]) => {
+      .then(([list, count, deleted, due]) => {
         if (!active) return; // a newer search is already on its way
         if (!list.ok) throw new Error(list.message);
+        setFollowUps(due.ok ? due.data : { today: 0, overdue: 0 });
         setRows(list.data);
         setTotal(count.ok ? count.data : list.data.length);
         setDeletedCount(deleted?.ok ? deleted.data.length : 0);
@@ -86,6 +121,19 @@ export function useRequirementList(isAdmin: boolean) {
       active = false;
     };
   }, [filters, isAdmin, version]);
+
+  // Remember the choices for next time.
+  useEffect(() => {
+    const { party, propertyType, locationId, stage } = filters;
+    try {
+      window.localStorage.setItem(
+        savedKey(userId),
+        JSON.stringify({ party, propertyType, locationId, stage }),
+      );
+    } catch {
+      // Storage can be unavailable; the choices then last only for this visit.
+    }
+  }, [filters, userId]);
 
   // Records that arrive from the shared database (another computer saved, or our own save finished) show up at once.
   useEffect(
@@ -156,6 +204,7 @@ export function useRequirementList(isAdmin: boolean) {
     rows,
     total,
     deletedCount,
+    followUps,
     stages,
     propertyTypes,
     areas,

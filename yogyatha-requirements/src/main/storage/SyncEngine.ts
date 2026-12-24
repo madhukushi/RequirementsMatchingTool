@@ -25,8 +25,8 @@ interface Options {
   onStatus?: (status: SyncStatus) => void;
 }
 
-/** Outbox entries pushed before the sync lets other work run. */
-const pushBurst = 100;
+/** A long outbox is pushed in slices of about this many milliseconds, so the window and its clicks are never kept waiting. */
+const sliceMs = 20;
 
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -43,6 +43,8 @@ export class SyncEngine {
   /** While above zero, syncs wait. A large import holds the sync so the two do not compete for the same time. */
   private holds = 0;
   private owed = false;
+  /** Set when the app is closing: a running sync stops after the entry it is on. */
+  private closing = false;
   private readonly tables: readonly TableName[];
   private readonly now: () => Date;
 
@@ -72,10 +74,21 @@ export class SyncEngine {
   }
 
   /**
+   * For closing the app: stops the timer and any new sync, lets the entry being pushed finish, and resolves when
+   * nothing is touching the local database any more. Queued entries stay in the outbox for the next start.
+   */
+  async shutdown(): Promise<void> {
+    this.closing = true;
+    this.stop();
+    await this.running?.catch(() => undefined);
+  }
+
+  /**
    * Runs a sync. If one is already running, this joins it and asks for one more pass afterwards, so an edit made
    * while the first pass was in flight is pushed straight away instead of waiting for the next timer tick.
    */
   syncNow(): Promise<SyncStatus> {
+    if (this.closing) return Promise.resolve(this.status());
     if (this.holds > 0) {
       this.owed = true;
       return Promise.resolve(this.status());
@@ -116,7 +129,7 @@ export class SyncEngine {
       this.again = false;
       status = await this.run();
       // Stop when offline: another pass would only fail again.
-    } while (this.again && status.kind !== 'offline');
+    } while (this.again && status.kind !== 'offline' && !this.closing);
     return status;
   }
 
@@ -178,10 +191,14 @@ export class SyncEngine {
 
     try {
       const blocked = new Set<string>();
-      let pushed = 0;
+      let sliceStart = performance.now();
       for (const entry of this.cache.outbox()) {
-        // A long outbox is pushed in bursts, so the window can still repaint and answer clicks in between.
-        if (++pushed % pushBurst === 0) await new Promise<void>((resume) => setImmediate(resume));
+        // A long outbox is pushed in short slices, so the window can still repaint and answer clicks in between.
+        if (performance.now() - sliceStart > sliceMs) {
+          await new Promise<void>((resume) => setImmediate(resume));
+          sliceStart = performance.now();
+        }
+        if (this.closing) break;
         const key = `${entry.table}:${entry.recordId}`;
         if (blocked.has(key)) continue;
         if (entry.state === 'conflict') {
@@ -222,12 +239,12 @@ export class SyncEngine {
       case 'create': {
         const { version: _v, ...row } = entry.payload;
         const result = await this.adapter.create(table, row as never);
-        this.afterWrite(entry, result);
+        this.cache.batch(() => this.afterWrite(entry, result));
         return;
       }
       case 'update': {
         const result = await this.adapter.update(table, entry.payload as never);
-        this.afterWrite(entry, result);
+        this.cache.batch(() => this.afterWrite(entry, result));
         return;
       }
       case 'softDelete':

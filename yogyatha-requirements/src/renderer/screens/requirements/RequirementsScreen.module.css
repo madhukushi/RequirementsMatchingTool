@@ -80,13 +80,13 @@
   width: 8.2%;
 }
 .colRequirement {
-  width: 17.6%;
+  width: 15.2%;
 }
 .colLocation {
   width: 11.9%;
 }
 .colContact {
-  width: 12.8%;
+  width: 15.2%;
 }
 .colStage {
   width: 11.1%;
@@ -146,4 +146,61 @@
 }
 .danger:hover {
   background: var(--color-danger-soft);
+}
+
+.followStrip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.followUp {
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.overdue {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+.contactCell {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.contactCell .number {
+  margin-right: 2px;
+  color: inherit;
+}
+.miniButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-field);
+}
+.miniButton:hover {
+  color: var(--color-ink);
+  background: var(--color-canvas);
+}
+.miniButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.metaLine {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.metaLine .number {
+  flex: none;
 }

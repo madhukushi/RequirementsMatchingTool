@@ -41,6 +41,7 @@ export const strings = {
     errorTitle: 'The app could not start',
     errorBody: 'Close the app and open it again. If this keeps happening, tell the person who set it up.',
     signedOutTitle: 'Sign in to continue',
+    demoBanner: 'Demo mode: these records are sample data. They are not shared with your team.',
     signedOutBody: 'You are not signed in.',
     tryAgain: 'Try again',
   },
@@ -81,6 +82,10 @@ export const strings = {
     stage: 'Stage',
     handledBy: 'Handled by',
     waitingOn: 'Waiting on',
+    followUp: 'Follow up on',
+    duplicateNumber: (name: string, number: string) =>
+      `${name} already has ${number} with this number. You can still save.`,
+    openDuplicate: (number: string) => `Open ${number}`,
     waitingOptions: { team: 'Our team', customer: 'Customer', md: 'The MD', none: 'Nobody' },
     subtitle: (number: string, date: string, by: string) =>
       `Requirement ${number}, added ${date}${by ? ` by ${by}` : ''}`,
@@ -130,8 +135,19 @@ export const strings = {
   },
   list: {
     subtitle: (n: number) => `${n} ${n === 1 ? 'record' : 'records'} in the shared database`,
-    subtitleOffline: (n: number) =>
-      `${n} ${n === 1 ? 'record' : 'records'} on this PC. They update when you are back online.`,
+    subtitleOffline: (n: number, waiting: number) =>
+      `${n} ${n === 1 ? 'record' : 'records'} on this PC. They update when you are back online.` +
+      (waiting > 0 ? ` ${waiting} ${waiting === 1 ? 'change' : 'changes'} will be sent then.` : ''),
+    myFollowUps: 'My follow-ups',
+    dueToday: (n: number) => `Due today (${n})`,
+    overdue: (n: number) => `Overdue (${n})`,
+    followUpOn: (day: string) => `Follow up ${day}`,
+    overdueOn: (day: string) => `Overdue: follow up ${day}`,
+    copyNumber: (name: string) => `Copy the number of ${name}`,
+    copied: (number: string) => `Copied ${number}.`,
+    copyFailed: 'The number could not be copied.',
+    whatsApp: (name: string) => `Open WhatsApp for ${name}`,
+    whatsAppFailed: 'WhatsApp could not be opened.',
     importExcel: 'Import from Excel',
     exportExcel: 'Export to Excel',
     exported: (n: number) => `Saved ${n} ${n === 1 ? 'requirement' : 'requirements'} to Excel.`,
@@ -200,6 +216,12 @@ export const strings = {
     restoreFailed: 'The requirement could not be restored. Try again.',
     restored: (name: string) => `Restored ${name}\u2019s requirement.`,
     loadFailed: 'The deleted requirements could not be loaded.',
+    importsTitle: 'Imports from the last 7 days',
+    importsBody:
+      'Undo an import to delete every record it added. They go to the list below, so you can still restore them.',
+    importRow: (file: string, count: number, date: string) =>
+      `${file}: ${count} ${count === 1 ? 'requirement' : 'requirements'} added ${date}`,
+    undoImport: 'Undo import',
   },
   import: {
     title: 'Import from Excel',
@@ -234,6 +256,23 @@ export const strings = {
     doneTitle: 'Import finished',
     done: (n: number) => `${n} ${n === 1 ? 'requirement was' : 'requirements were'} added.`,
     skipped: (n: number) => `${n} ${n === 1 ? 'row was' : 'rows were'} not imported.`,
+    duplicates: (n: number) =>
+      `${n} ${n === 1 ? 'row has' : 'rows have'} a mobile number that is already in the app or earlier in your file.`,
+    duplicateLine: (row: number, name: string, number: string) =>
+      `Row ${row}: same number as ${name} (${number})`,
+    skipDuplicates: 'Leave out these rows',
+    confirmLarge: (n: number) =>
+      `I have checked the columns above. ${n} records will be added for the whole team.`,
+    stop: 'Stop import',
+    stopping: 'Stopping\u2026',
+    stoppedNote: (n: number) =>
+      `The import was stopped. The ${n} ${n === 1 ? 'row' : 'rows'} added so far stay in the app.`,
+    undo: 'Undo this import',
+    undone: (n: number) =>
+      `Removed ${n} ${n === 1 ? 'requirement' : 'requirements'}. An admin can restore them from Deleted.`,
+    undoFailed: 'The import could not be undone. Try again.',
+    skippedDuplicates: (n: number) =>
+      `${n} ${n === 1 ? 'row was' : 'rows were'} left out because the number is already in the app.`,
     saveRejected: 'Save the rows not imported',
     rejectedSaved: (n: number) => `Saved ${n} ${n === 1 ? 'row' : 'rows'} with the reason for each.`,
     close: 'Close',

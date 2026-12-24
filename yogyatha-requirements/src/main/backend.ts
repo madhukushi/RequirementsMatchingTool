@@ -7,6 +7,8 @@ import { createServices, type Services } from './services';
 import type { ServiceContext } from './services/context';
 import { SessionService } from './services/SessionService';
 import { LocalCache } from './storage/LocalCache';
+import { localDay } from './services/RequirementsService';
+import { backupDaily } from './storage/backups';
 import { MemoryAdapter } from './storage/MemoryAdapter';
 import { SyncEngine } from './storage/SyncEngine';
 
@@ -15,7 +17,8 @@ export interface Backend {
   session: SessionService;
   engine: SyncEngine;
   ctx: ServiceContext;
-  close(): void;
+  /** Waits for a sync in progress, saves, then closes the local database. */
+  close(): Promise<void>;
 }
 
 interface Options {
@@ -40,6 +43,8 @@ export async function createBackend({
   }
 
   const cache = LocalCache.open(join(dataDir, 'yogyatha.db'));
+  // One copy a day, the last seven kept. It runs in the background and never holds up the start.
+  const backup = backupDaily(cache, dataDir, localDay(new Date()));
   const adapter = new MemoryAdapter();
 
   const demoFile = join(dataDir, 'demo-shared-database.json');
@@ -84,8 +89,9 @@ export async function createBackend({
     session,
     engine,
     ctx,
-    close() {
-      engine.stop();
+    async close() {
+      await engine.shutdown();
+      await backup; // never close the database under a copy that is still being written
       if (timer) {
         clearTimeout(timer);
         save();

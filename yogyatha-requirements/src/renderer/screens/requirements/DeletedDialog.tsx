@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { DeletedRequirement } from '../../../shared/ipc';
+import type { DeletedRequirement, RecentImport } from '../../../shared/ipc';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { PartyTag } from '../../components/PartyTag';
@@ -12,6 +12,8 @@ interface DeletedDialogProps {
   onClose: () => void;
   /** Called after a record is restored, so the list can reload. */
   onRestored: (name: string) => void;
+  /** Called after an import is undone, with how many records it removed. */
+  onImportUndone: (count: number) => void;
   userName: ReadonlyMap<string, string>;
 }
 
@@ -21,22 +23,40 @@ export function DeletedDialog(props: DeletedDialogProps) {
   return props.open ? <DeletedBody {...props} /> : null;
 }
 
-function DeletedBody({ onClose, onRestored, userName }: DeletedDialogProps) {
+function DeletedBody({ onClose, onRestored, onImportUndone, userName }: DeletedDialogProps) {
   const [items, setItems] = useState<DeletedRequirement[] | null>(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [imports, setImports] = useState<RecentImport[]>([]);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void window.api.requirements.listDeleted().then((res) => {
-      if (!active) return;
-      if (res.ok) setItems(res.data);
-      else setError(strings.recycle.loadFailed);
-    });
+    void Promise.all([window.api.requirements.listDeleted(), window.api.requirements.recentImports()]).then(
+      ([deleted, recent]) => {
+        if (!active) return;
+        if (deleted.ok) setItems(deleted.data);
+        else setError(strings.recycle.loadFailed);
+        setImports(recent.ok ? recent.data : []);
+      },
+    );
     return () => {
       active = false;
     };
-  }, []);
+  }, [reload]);
+
+  async function undoImport(item: RecentImport) {
+    setBusyId(item.importId);
+    const res = await window.api.requirements.undoImport(item.importId);
+    setBusyId('');
+    if (!res.ok) {
+      setError(res.message || strings.import.undoFailed);
+      return;
+    }
+    setError('');
+    setReload((n) => n + 1);
+    onImportUndone(res.data);
+  }
 
   async function restore(item: DeletedRequirement) {
     setBusyId(item.requirement.id);
@@ -63,6 +83,31 @@ function DeletedBody({ onClose, onRestored, userName }: DeletedDialogProps) {
         </Button>
       }
     >
+      {imports.length > 0 && (
+        <section aria-label={strings.recycle.importsTitle}>
+          <p className="text-body-strong">{strings.recycle.importsTitle}</p>
+          <p className={styles.intro}>{strings.recycle.importsBody}</p>
+          <ul className={styles.list}>
+            {imports.map((i) => (
+              <li key={i.importId} className={styles.row}>
+                <div className={styles.who}>
+                  <span className="text-body-strong">
+                    {strings.recycle.importRow(i.file, i.count, shortDate(i.at))}
+                  </span>
+                </div>
+                <Button
+                  variant="secondary"
+                  aria-label={`${strings.recycle.undoImport} ${i.file}`}
+                  disabled={busyId === i.importId}
+                  onClick={() => void undoImport(i)}
+                >
+                  {strings.recycle.undoImport}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className={styles.intro}>{strings.recycle.body}</p>
       {error && <p role="alert">{error}</p>}
       {items && items.length === 0 && <p className={styles.empty}>{strings.recycle.empty}</p>}

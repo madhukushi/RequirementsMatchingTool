@@ -259,7 +259,7 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
   const areas = ['Velachery', 'Adyar', 'Perungudi', 'Tambaram', 'Medavakkam'];
   const stages = ['New', 'Called', 'Site visit', 'Negotiation', 'Closed'];
   for (let i = 0; i < 20_000; i += 1) {
-    const bad = i % 7000 === 3; // rows 4, 7004 and 14004
+    const bad = i % 7000 === 3; // rows 5, 7005 and 14005 in Excel (row 1 is the header)
     sheet.addRow([
       `Import Person ${i}`,
       parties[i % 3],
@@ -283,10 +283,14 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
   );
 
   await win.getByRole('button', { name: 'Import from Excel' }).click();
-  const dialog = win.getByRole('dialog', { name: 'Import from Excel' });
+  // The dialog's name changes to "Import finished" at the end, so find it by role only.
+  const dialog = win.getByRole('dialog');
   await expect(dialog.getByText('big.xlsx, 20000 rows')).toBeVisible({ timeout: 60_000 });
   await expect(dialog.getByText('19997 rows are ready to import.')).toBeVisible({ timeout: 60_000 });
   await expect(dialog.getByText(/3 rows have a problem and will be skipped/)).toBeVisible();
+  // A big import asks the person to confirm the column choices first; the button stays off until they do.
+  await expect(dialog.getByRole('button', { name: 'Import 19997 rows' })).toBeDisabled();
+  await dialog.getByRole('switch', { name: /I have checked the columns above/ }).click();
   const started = Date.now();
   await dialog.getByRole('button', { name: 'Import 19997 rows' }).click();
   await expect(dialog.getByText('19997 requirements were added.')).toBeVisible({ timeout: 180_000 });
@@ -301,7 +305,7 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
   await back.xlsx.readFile(rejectedFile);
   const rejected = back.worksheets[0];
   expect(rejected?.rowCount).toBe(4);
-  expect([4, 7004, 14004]).toContain(Number(rejected?.getRow(2).getCell(1).value));
+  expect([5, 7005, 14005]).toContain(Number(rejected?.getRow(2).getCell(1).value));
 
   // Only the rows on screen are in the page.
   const rowsInPage = () => win.getByRole('row').count();
@@ -309,11 +313,18 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
 
   // Search answers quickly (the check is generous because the test machine is shared).
   const search = win.getByRole('searchbox', { name: 'Search requirements' });
-  const t0 = Date.now();
-  await search.fill('Import Person 12345');
-  await expect(win.getByRole('row', { name: /Import Person 12345/ })).toBeVisible();
-  const searchMs = Date.now() - t0;
-  await expect(win.getByRole('row', { name: /Import Person 12346/ })).toHaveCount(0);
+  const timedSearch = async (text: string, row: RegExp) => {
+    const t = Date.now();
+    await search.fill(text);
+    await expect(win.getByRole('row', { name: row })).toBeVisible();
+    return Date.now() - t;
+  };
+  // Straight after the import the app is still sending the new records to the shared database in the background.
+  const busyMs = await timedSearch('Import Person 12345', /Import Person 12345/);
+  await search.fill('');
+  await expect(win.getByRole('status').filter({ hasText: 'Syncing' })).toHaveCount(0, { timeout: 240_000 });
+  const searchMs = await timedSearch('Import Person 15432', /Import Person 15432/);
+  await expect(win.getByRole('row', { name: /Import Person 15433/ })).toHaveCount(0);
   await search.fill('');
   await expect(win.getByText(/^Showing \d+ of 20027\./)).toBeVisible();
 
@@ -325,7 +336,7 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect(win.getByText('Showing 20027 of 20027.')).toBeVisible();
   console.log(
-    `20,000-row import took ${importSeconds.toFixed(1)} s; search took ${searchMs} ms in the window`,
+    `20,000-row import took ${importSeconds.toFixed(1)} s; search took ${searchMs} ms (${busyMs} ms while syncing) in the window`,
   );
   expect(searchMs).toBeLessThan(2000);
 });

@@ -13,7 +13,7 @@ import { strings } from './strings';
 import styles from './App.module.css';
 
 export function App() {
-  const { status, user, error, load } = useSession();
+  const { status, user, demo, error, load } = useSession();
   const [path, navigate] = useHashRoute();
   const sync = useSyncStatus();
 
@@ -54,7 +54,7 @@ export function App() {
   }
 
   return (
-    <AppShell path={path} user={user} sync={sync} onNavigate={navigate}>
+    <AppShell path={path} user={user} sync={sync} demo={demo} onNavigate={navigate}>
       {isDesign ? (
         <DesignScreen />
       ) : isForm ? (

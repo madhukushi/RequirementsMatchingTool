@@ -1,3 +1,4 @@
+import { shell } from 'electron';
 import { z } from 'zod';
 import { partySchema, formDefinitionSchema } from '../../shared/schemas';
 import { channels } from '../../shared/channels';
@@ -15,6 +16,7 @@ import { handle } from './handle';
 
 const id = z.string().min(1);
 const none = z.undefined();
+const duplicatesArgs = z.object({ contact: z.string().max(40), exceptId: z.string().optional() });
 
 interface Deps {
   services: Services;
@@ -43,6 +45,15 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   handle(c.requirements.restore, id, (x) => r.restore(x));
   handle(c.requirements.listDeleted, none, () => r.listDeleted());
   handle(c.requirements.purgeExpired, none, () => r.purgeExpired());
+  handle(c.requirements.duplicates, duplicatesArgs, (x) => r.duplicates(x.contact, x.exceptId));
+  handle(c.requirements.followUpCounts, none, () => r.followUpCounts());
+  handle(c.requirements.recentImports, none, () => r.recentImports());
+  handle(c.requirements.undoImport, id, (x) => r.undoImport(x));
+  handle(c.requirements.openWhatsApp, id, async (x) => {
+    // The address is built here from the record, so the window never supplies a link to open.
+    await shell.openExternal(r.whatsAppUrl(x));
+    return null;
+  });
 
   registerExcelHandlers(services.excel);
 

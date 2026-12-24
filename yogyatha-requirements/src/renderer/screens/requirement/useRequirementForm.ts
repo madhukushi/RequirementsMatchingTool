@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedRequirement } from '../../../shared/ipc';
+import type { DuplicateMatch } from '../../../main/services/RequirementsService';
 import type { RequirementDraft, RequirementValuesInput } from '../../../shared/schemas';
 import type {
   CallNote,
@@ -54,6 +55,7 @@ const flatOf = (r: Requirement): RequirementDraft => ({
   stage: r.stage,
   waitingOn: r.waitingOn,
   handledBy: r.handledBy,
+  ...(r.followUpOn ? { followUpOn: r.followUpOn } : {}),
   data: r.data,
   formVersion: r.formVersion,
 });
@@ -81,7 +83,12 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
   const [state, setState] = useState<FormState>({});
   const [initial, setInitial] = useState<FormState>({});
   const [base, setBase] = useState<RequirementDraft>({});
-  const [header, setHeader] = useState<HeaderValues>({ stage: 'new', handledBy: me.id, waitingOn: 'team' });
+  const [header, setHeader] = useState<HeaderValues>({
+    stage: 'new',
+    handledBy: me.id,
+    waitingOn: 'team',
+    followUpOn: '',
+  });
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -95,6 +102,39 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
 
   const form = forms[party];
   const record = opened?.requirement ?? null;
+
+  // Other records with the same mobile number. Saving is never blocked: a family can share one number.
+  const digitsOf = (v: FieldValue | undefined) => (typeof v === 'string' ? v.replace(/\D/g, '') : '');
+  const numbersKey = [digitsOf(state['contact']), digitsOf(state['altContact'])]
+    .filter((d) => d.length === 10)
+    .join(',');
+  const [found, setFound] = useState<{ key: string; list: DuplicateMatch[] }>({ key: '', list: [] });
+  const recordId = record?.id;
+  useEffect(() => {
+    if (!numbersKey) return;
+    let cancelled = false;
+    void Promise.all(numbersKey.split(',').map((n) => window.api.requirements.duplicates(n, recordId))).then(
+      (results) => {
+        if (cancelled) return;
+        const seen = new Set<string>();
+        const list: DuplicateMatch[] = [];
+        for (const r of results) {
+          if (!r.ok) continue;
+          for (const m of r.data) {
+            if (!seen.has(m.id)) {
+              seen.add(m.id);
+              list.push(m);
+            }
+          }
+        }
+        setFound({ key: numbersKey, list });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [numbersKey, recordId]);
+  const duplicates = found.key === numbersKey ? found.list : [];
 
   // ---- loading ----
 
@@ -165,6 +205,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
           stage: flat.stage ?? firstStage?.value ?? 'new',
           handledBy: flat.handledBy ?? me.id,
           waitingOn: flat.waitingOn ?? 'team',
+          followUpOn: flat.followUpOn ?? '',
         });
         setPendingNotes(op?.draft?.values.pendingNotes ?? []);
         setNotes(notesRes?.ok ? notesRes.data : []);
@@ -256,6 +297,7 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
     [stages],
   );
   const setHandledBy = useCallback((value: string) => setHeader((h) => ({ ...h, handledBy: value })), []);
+  const setFollowUpOn = useCallback((value: string) => setHeader((h) => ({ ...h, followUpOn: value })), []);
   const setWaitingOn = useCallback(
     (value: HeaderValues['waitingOn']) => setHeader((h) => ({ ...h, waitingOn: value })),
     [],
@@ -466,6 +508,8 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
     setStage,
     setHandledBy,
     setWaitingOn,
+    setFollowUpOn,
+    duplicates,
     saveDraft,
     saveChanges,
     addNote,

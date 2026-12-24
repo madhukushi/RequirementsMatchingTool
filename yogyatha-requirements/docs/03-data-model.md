@@ -34,6 +34,8 @@ One row for each buyer, seller or builder requirement.
 | handledBy                                    | text      | User id                                                                    |
 | data                                         | JSON text | Values of every other configured field, keyed by field key (see section 3) |
 | formVersion                                  | number    | Version of the form configuration that created the record                  |
+| followUpOn                                   | text      | Optional. The day the next call is due, `YYYY-MM-DD` in the local calendar (docs/07 section F) |
+| importId, importFile                         | text      | Optional. Set on records added by an Excel import, so an admin can undo the whole import within 7 days (docs/07 section F) |
 | deletedAt, deletedBy                         | text      | Soft delete                                                                |
 
 Common, searchable fields are real columns. Anything an admin adds later goes into `data`.
@@ -147,6 +149,9 @@ export interface Requirement extends BaseRecord {
   handledBy: string;
   data: Record<string, unknown>;
   formVersion: number;
+  followUpOn?: string;
+  importId?: string;
+  importFile?: string;
 }
 
 export interface CallNote extends BaseRecord {

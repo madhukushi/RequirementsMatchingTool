@@ -44,6 +44,9 @@ const optionalMobile = z
 const storedMobile = mobile.transform(normaliseMobile);
 const storedOptionalMobile = optionalMobile.transform((v) => (v ? normaliseMobile(v) : undefined));
 
+/** A calendar day, YYYY-MM-DD. */
+export const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
+
 export const requirementSchema = z.object({
   ...baseRecordShape,
   number: z.string().min(1),
@@ -62,6 +65,9 @@ export const requirementSchema = z.object({
   handledBy: z.string().min(1),
   data: z.record(z.string(), z.unknown()),
   formVersion: z.number().int().min(0),
+  followUpOn: z.string().regex(dayPattern).optional(),
+  importId: z.string().optional(),
+  importFile: z.string().optional(),
 }) satisfies z.ZodType<Requirement>;
 
 /** What the form sends when the user presses Save changes. Everything the server stamps is left out. */
@@ -83,6 +89,8 @@ export const requirementValuesSchema = z.object({
   handledBy: z.string().min(1),
   data: z.record(z.string(), z.unknown()).default({}),
   formVersion: z.number().int().min(0).default(0),
+  /** Empty means no follow-up date. */
+  followUpOn: z.union([z.literal(''), z.string().regex(dayPattern, 'Choose a date')]).optional(),
 });
 export type RequirementValues = z.infer<typeof requirementValuesSchema>;
 export type RequirementValuesInput = z.input<typeof requirementValuesSchema>;
@@ -103,6 +111,7 @@ export const requirementDraftSchema = z.object({
   handledBy: z.string().optional(),
   data: z.record(z.string(), z.unknown()).optional(),
   formVersion: z.number().int().min(0).optional(),
+  followUpOn: z.string().optional(),
   /** Call notes typed on a record that is not saved yet. They are added when the record is shared. */
   pendingNotes: z
     .array(z.object({ callWith: partySchema, body: z.string(), notedAt: z.string() }))

@@ -29,6 +29,7 @@ async function wrap<T>(fn: () => T | Promise<T>): Promise<IpcResult<T>> {
  */
 export function installFakeApi(rig: Rig) {
   const opened: string[] = [];
+  const whatsApp: string[] = [];
   /** Where the file pickers "save" and "open". Tests set these. */
   const files: { import?: string; errors?: string; export?: string } = {};
   const api = {
@@ -54,6 +55,12 @@ export function installFakeApi(rig: Rig) {
       restore: (id: string) => wrap(() => rig.requirements.restore(id)),
       listDeleted: () => wrap(() => rig.requirements.listDeleted()),
       purgeExpired: () => wrap(() => rig.requirements.purgeExpired()),
+      duplicates: (contact: string, exceptId?: string) =>
+        wrap(() => rig.requirements.duplicates(contact, exceptId)),
+      followUpCounts: () => wrap(() => rig.requirements.followUpCounts()),
+      recentImports: () => wrap(() => rig.requirements.recentImports()),
+      undoImport: (importId: string) => wrap(() => rig.requirements.undoImport(importId)),
+      openWhatsApp: (id: string) => wrap(() => (whatsApp.push(rig.requirements.whatsAppUrl(id)), null)),
     },
     callNotes: {
       list: (id: string) => wrap(() => rig.callNotes.list(id)),
@@ -78,6 +85,7 @@ export function installFakeApi(rig: Rig) {
         wrap(async () =>
           files.errors ? { count: await rig.excel.writeErrorList(importId, files.errors) } : null,
         ),
+      cancelImport: (importId: string) => wrap(() => (rig.excel.cancel(importId), null)),
       exportList: (q?: unknown) =>
         wrap(async () =>
           files.export
@@ -91,5 +99,5 @@ export function installFakeApi(rig: Rig) {
     },
   };
   (window as unknown as { api: unknown }).api = api as unknown as Api;
-  return { api, openedMaps: opened, files };
+  return { api, openedMaps: opened, whatsApp, files };
 }

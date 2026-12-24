@@ -25,6 +25,11 @@ const api: Api = {
     restore: (id) => call(c.requirements.restore, id),
     listDeleted: () => call(c.requirements.listDeleted),
     purgeExpired: () => call(c.requirements.purgeExpired),
+    duplicates: (contact, exceptId) => call(c.requirements.duplicates, { contact, exceptId }),
+    followUpCounts: () => call(c.requirements.followUpCounts),
+    recentImports: () => call(c.requirements.recentImports),
+    undoImport: (importId) => call(c.requirements.undoImport, importId),
+    openWhatsApp: (id) => call(c.requirements.openWhatsApp, id),
   },
   excel: {
     chooseImport: () => call(c.excel.chooseImport),
@@ -32,6 +37,7 @@ const api: Api = {
     runImport: (input) => call(c.excel.runImport, input),
     saveImportErrors: (importId) => call(c.excel.saveImportErrors, importId),
     exportList: (query) => call(c.excel.exportList, query),
+    cancelImport: (importId) => call(c.excel.cancelImport, importId),
   },
   callNotes: {
     list: (requirementId) => call(c.callNotes.list, requirementId),

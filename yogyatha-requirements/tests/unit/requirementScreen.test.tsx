@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RequirementScreen } from '../../src/renderer/screens/requirement/RequirementScreen';
+import { recordPath } from '../../src/renderer/routes';
 import { demoStaff } from '../../src/renderer/state/session';
 import { installFakeApi } from './fakeApi';
 import { makeBackendRig } from './helpers';
@@ -341,6 +342,35 @@ describe('Requirement screen: Save and Save changes', () => {
     expect(rig.cache.hasPending('requirements', requirement!.id)).toBe(true);
     expect(saved.draft).toBeNull();
     expect(screen.queryByText('Draft on this PC')).not.toBeInTheDocument();
+  });
+
+  it('saves the follow-up date from the header and clears it when emptied', async () => {
+    const { rig, requirement } = await open('YR-0148');
+    rig.adapter.setOffline(true);
+    const date = screen.getByLabelText('Follow up on');
+    expect(date).toHaveValue('');
+    fireEvent.change(date, { target: { value: '2026-12-30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText(/Saved\. It is shared with the team/);
+    expect(rig.requirements.get(requirement!.id).requirement?.followUpOn).toBe('2026-12-30');
+
+    fireEvent.change(screen.getByLabelText('Follow up on'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(rig.requirements.get(requirement!.id).requirement?.followUpOn).toBeUndefined(),
+    );
+  });
+
+  it('says when the number is already on another record, links to it, and still allows saving', async () => {
+    const { rig, navigate } = await open();
+    rig.adapter.setOffline(true);
+    type('Name', 'Someone Else');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Contact' }), { target: { value: '98400 00112' } });
+    const notice = await screen.findByText(/Karthik Raman already has YR-0148 with this number/);
+    expect(notice).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open YR-0148' }));
+    expect(navigate).toHaveBeenCalledWith(recordPath(rig.requirements.duplicates('9840000112')[0]!.id));
+    expect(rig.requirements.duplicates('9840000112')).toHaveLength(1); // nothing was blocked or changed
   });
 
   it('an untouched price is not rewritten by Save changes', async () => {

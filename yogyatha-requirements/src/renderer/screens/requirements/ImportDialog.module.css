@@ -42,3 +42,9 @@
   background: var(--color-danger-soft);
   border-radius: var(--radius-field);
 }
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

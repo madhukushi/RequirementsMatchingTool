@@ -71,6 +71,8 @@ export interface HeaderValues {
   stage: string;
   handledBy: string;
   waitingOn: WaitingOn;
+  /** The next call day as YYYY-MM-DD, or empty. */
+  followUpOn: string;
 }
 
 /**
@@ -114,6 +116,7 @@ export function toValues(
     stage: header.stage,
     handledBy: header.handledBy,
     waitingOn: header.waitingOn,
+    followUpOn: header.followUpOn,
     data,
     ...(base.formVersion ? { formVersion: base.formVersion } : {}),
   };

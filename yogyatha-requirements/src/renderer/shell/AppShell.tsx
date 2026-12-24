@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SessionUser } from '../state/session';
+import { strings } from '../strings';
 import { LeftNav } from './LeftNav';
 import { TitleBar } from './TitleBar';
 import type { SyncState } from './SyncStatus';
@@ -9,16 +10,25 @@ interface AppShellProps {
   path: string;
   user: SessionUser;
   sync: SyncState;
+  /** Sample data that is not shared: a banner says so, so no real customer is entered by mistake. */
+  demo?: boolean;
   onNavigate: (path: string) => void;
   children: ReactNode;
 }
 
-export function AppShell({ path, user, sync, onNavigate, children }: AppShellProps) {
+export function AppShell({ path, user, sync, demo, onNavigate, children }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <TitleBar sync={sync} />
       <LeftNav path={path} user={user} onNavigate={onNavigate} />
-      <main className={styles.main}>{children}</main>
+      <main className={styles.main}>
+        {demo && (
+          <p role="note" className={`${styles.demo} text-small-strong`}>
+            {strings.app.demoBanner}
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

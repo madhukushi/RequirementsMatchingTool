@@ -14,6 +14,8 @@ type Status = 'loading' | 'ready' | 'signedOut' | 'error';
 interface SessionState {
   status: Status;
   user: SessionUser | null;
+  /** The app is running on sample data that is not shared with anyone. */
+  demo: boolean;
   error: string | null;
   load: () => Promise<void>;
   /** Demo mode only: switches between the sample staff and admin users. */
@@ -32,6 +34,7 @@ export const demoAdmin: SessionUser = {
 export const useSession = create<SessionState>((set) => ({
   status: 'loading',
   user: null,
+  demo: false,
   error: null,
 
   async load() {
@@ -43,6 +46,7 @@ export const useSession = create<SessionState>((set) => ({
       else
         set({
           status: 'ready',
+          demo: res.data.demo,
           user: {
             id: res.data.user.id,
             name: res.data.user.name,

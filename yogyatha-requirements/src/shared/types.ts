@@ -46,6 +46,11 @@ export interface Requirement extends BaseRecord {
   handledBy: string; // user id
   data: Record<string, unknown>;
   formVersion: number;
+  /** The day the next call is due, as YYYY-MM-DD in the local calendar. */
+  followUpOn?: string;
+  /** Set on records added by an Excel import, so an admin can undo the whole import. */
+  importId?: string;
+  importFile?: string;
 }
 
 export interface CallNote extends BaseRecord {

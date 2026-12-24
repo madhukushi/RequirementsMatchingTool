@@ -118,6 +118,11 @@ export class LocalCache {
     return new LocalCache(db);
   }
 
+  /** Writes a consistent copy of the whole database to `path`. */
+  async backupTo(path: string): Promise<void> {
+    await this.db.backup(path);
+  }
+
   close(): void {
     this.db.close();
   }
@@ -132,14 +137,15 @@ export class LocalCache {
 
   list<K extends TableName>(
     table: K,
-    opts: { includeDeleted?: boolean; onlyDeleted?: boolean } = {},
+    opts: { includeDeleted?: boolean; onlyDeleted?: boolean; unordered?: boolean } = {},
   ): RecordByTable[K][] {
     const rows: RecordByTable[K][] = [];
     for (const row of this.hotRows(table).values()) {
       const deleted = row.deletedAt !== undefined;
       if (opts.onlyDeleted ? deleted : opts.includeDeleted || !deleted) rows.push(row as RecordByTable[K]);
     }
-    // Same order as the database query used to give: oldest change first.
+    // Same order as the database query used to give: oldest change first. Callers that only look rows up skip it.
+    if (opts.unordered) return rows;
     return rows.sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : a.updatedAt > b.updatedAt ? 1 : 0));
   }
 

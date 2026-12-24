@@ -51,3 +51,15 @@ Build these from the existing components and tokens, in the same style. Mark eac
 - **Sheets quotas:** pull only rows changed since the last sync, batch writes, never poll more than once per 30 seconds, read screens from SQLite.
 - **Index privacy:** strip phone numbers and emails before indexing text for AI, even on the same PC.
 - Start with Phase 0 in a new `yogyatha-requirements/` folder.
+
+## F. Decisions after the Phase 4 review (2026-12-24)
+
+Answers from the owner to the product review in `improvements.md`.
+
+- **Duplicate mobile numbers:** warn, never block. The form shows "X already has YR-0148 with this number" with a link to open that record. An import counts rows whose number is already on a record or earlier in the same file and leaves them out unless the person turns that off. Left-out rows are in the "rows not imported" file with the reason.
+- **Export to Excel:** stays open to everyone, with everything. Each export is written to the audit log.
+- **Follow-up date:** every requirement has an optional "Follow up on" date in the header. The list has Due today and Overdue choices for the signed-in person's records. Closed records (waiting on "none") are never due. No Figma design.
+- **Build order:** Phase 10 (Google Sheets and sign-in) comes right after Phase 5. See `docs/06`.
+- **Import safety:** a running import can be stopped; the rows already added stay. An admin can undo a whole import for 7 days. The records go to the 30-day deleted list, so they can still be restored. From 1,000 rows, the person confirms the column choices first.
+- **Backups:** one copy of the local database a day in `backups/`, the last seven kept.
+- **Not built, still open:** reports for the MD, named saved views, saved column mappings for imports, CSV import, and more than one admin.

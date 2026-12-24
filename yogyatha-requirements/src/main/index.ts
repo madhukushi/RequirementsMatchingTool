@@ -86,5 +86,15 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => backend?.close());
+  // Closing waits for a sync that is part-way through, so the database is never closed under it.
+  let closed = false;
+  app.on('before-quit', (event) => {
+    if (closed || !backend) return;
+    event.preventDefault();
+    closed = true;
+    void backend
+      .close()
+      .catch(() => undefined)
+      .finally(() => app.quit());
+  });
 }

@@ -216,7 +216,12 @@ describe('Excel import and export (real .xlsx files)', () => {
     expect(rig.requirements.list({ search: 'Asha' })).toHaveLength(0); // a preview saves nothing
 
     const before = rig.requirements.count();
-    expect(await rig.excel.run(request)).toEqual({ created: 2, rejected: 2 });
+    expect(await rig.excel.run(request)).toMatchObject({
+      created: 2,
+      rejected: 2,
+      skipped: 0,
+      stopped: false,
+    });
     expect(rig.requirements.count()).toBe(before + 2);
     const asha = rig.requirements.list({ search: 'Asha' })[0];
     expect(asha).toMatchObject({

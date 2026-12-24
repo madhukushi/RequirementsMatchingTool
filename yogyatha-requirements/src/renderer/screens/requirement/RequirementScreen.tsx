@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Party, WaitingOn } from '../../../shared/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
+import { Field } from '../../components/Field';
 import { PartyTag } from '../../components/PartyTag';
 import { SelectField } from '../../components/SelectField';
 import { Check, GitCompare, Trash2 } from '../../components/icons';
@@ -11,6 +12,7 @@ import type { SessionUser } from '../../state/session';
 import { strings } from '../../strings';
 import { DeleteRequirementDialog } from '../requirements/DeleteRequirementDialog';
 import { CallNotesPanel } from './CallNotesPanel';
+import { recordPath } from '../../routes';
 import { shortDate } from './formatting';
 import { useRequirementForm } from './useRequirementForm';
 import styles from './RequirementScreen.module.css';
@@ -108,6 +110,16 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
               options={waitingOptions}
               onChange={(v) => f.setWaitingOn(v as WaitingOn)}
             />
+            {/* The follow-up date has no Figma design. It sits with the other header choices. */}
+            <label className={styles.headerSelect}>
+              <span className="text-small">{strings.requirement.followUp}</span>
+              <Field
+                type="date"
+                label={strings.requirement.followUp}
+                value={f.header.followUpOn}
+                onChange={(e) => f.setFollowUpOn(e.target.value)}
+              />
+            </label>
           </div>
         }
       />
@@ -119,6 +131,14 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
               {strings.requirement.draftStale}
             </p>
           )}
+          {f.duplicates.map((d) => (
+            <p key={d.id} className={`${styles.stale} text-small`} role="status">
+              {strings.requirement.duplicateNumber(d.name, d.number)}{' '}
+              <button type="button" className={styles.linkButton} onClick={() => navigate(recordPath(d.id))}>
+                {strings.requirement.openDuplicate(d.number)}
+              </button>
+            </p>
+          ))}
           <FormRenderer
             form={f.form}
             party={f.party}
