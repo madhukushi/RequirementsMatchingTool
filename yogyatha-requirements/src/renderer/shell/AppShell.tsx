@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { SyncDetailsDialog } from '../screens/sync/SyncDetailsDialog';
 import type { SessionUser } from '../state/session';
 import { strings } from '../strings';
 import { LeftNav } from './LeftNav';
@@ -17,9 +18,10 @@ interface AppShellProps {
 }
 
 export function AppShell({ path, user, sync, demo, onNavigate, children }: AppShellProps) {
+  const [details, setDetails] = useState(false);
   return (
     <div className={styles.shell}>
-      <TitleBar sync={sync} />
+      <TitleBar sync={sync} onSyncDetails={() => setDetails(true)} />
       <LeftNav path={path} user={user} onNavigate={onNavigate} />
       <main className={styles.main}>
         {demo && (
@@ -29,6 +31,7 @@ export function AppShell({ path, user, sync, demo, onNavigate, children }: AppSh
         )}
         {children}
       </main>
+      <SyncDetailsDialog open={details} sync={sync} onClose={() => setDetails(false)} />
     </div>
   );
 }

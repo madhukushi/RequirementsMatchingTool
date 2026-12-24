@@ -78,3 +78,15 @@ Answers from the owner to the product review in `improvements.md`.
 - **Show in the records list:** adds a column on the Requirements page, for fields stored in data on a published form. No Figma design for that column.
 - **AI can search this field:** stored as a flag only. Phases 8 and 9 use it.
 - **No Discard button:** the design has none. `FormsService.discardAll` exists and is tested.
+
+## H. Phase 10 decisions (2026-12-24)
+
+- **Google access:** the app asks for Sheets and full Drive access, not "Drive file only". The "file only" access is per app copy, so a second computer could not open the Sheet or photo folder the first one made. This needs the app to be published as Internal in the company's Google Workspace (decision 2), or Testing mode with a test-user list.
+- **Client id:** the Google client id (and the desktop "secret", which Google says is not secret) come from `.env` at build time (`YOGYATHA_GOOGLE_CLIENT_ID`, `YOGYATHA_GOOGLE_CLIENT_SECRET`). `.env` is never committed. Without it the app shows "Google sign-in is not set up".
+- **First run (no Figma design):** sign in, then either make a new Sheet (the person becomes the first admin, with the lists, forms and an empty Users list written for them) or paste the link to a Sheet that the admin has shared. A person whose email is not an active row on the Users tab sees "You do not have access yet". Sharing the Sheet and Drive folder in Google is still done by the admin, in Google.
+- **Sample data:** a demo copy opens on sample data until an admin chooses "Connect to Google" on Files and sync. A release build has no sample data and always starts at the wizard. Each Sheet has its own local database file, so Sheets never mix.
+- **Offline:** a computer that has opened the app once opens again with no internet from its local copy. The very first sign-in needs the internet once, to read the Users tab.
+- **Sign in again:** when Google stops accepting the saved sign-in, a full-screen "Sign in again" replaces the app. Changes made meanwhile stay in the outbox and are sent after signing in.
+- **Conflicts:** a conflict opens from "Sync problem, tap for details". It shows only the fields that differ, one record at a time, with Keep mine, Use theirs and Choose field by field. The last decision closes the dialog. No Figma design.
+- **Files and sync:** Google Drive and OneDrive are shown as "Coming soon". "Change folders" is shown but disabled until file search (Phase 9), and the folders, file types and file counts are empty until then. "Add a computer" shows the steps and the Sheet link to copy. The renderer never opens links itself.
+- **Testing without Google:** the tests use a built-in fake Google (`tests/unit/helpers/fakeGoogle.ts`). It is not proof that real Google accepts the same calls. Before relying on it, try one real sign-in and Sheet with the real client id.

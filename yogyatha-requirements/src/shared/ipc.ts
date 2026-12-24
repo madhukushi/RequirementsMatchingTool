@@ -33,6 +33,8 @@ import type {
   RejectedRow,
 } from '../main/services/ExcelService';
 import type { ConflictInfo, Resolution } from '../main/storage/SyncEngine';
+import type { SetupStatus, SetupStage } from '../main/google/ConnectionService';
+import type { FilesOverview } from '../main/services/FilesService';
 
 /** Every IPC handler returns this shape (docs/04 section 8). */
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
@@ -69,6 +71,7 @@ export type {
   ImportRequest,
   RejectedRow,
 };
+export type { FilesOverview, SetupStage, SetupStatus };
 export type { ConflictInfo, Resolution, RequirementQuery, RequirementDraft, RequirementValuesInput };
 
 /** The typed bridge exposed to the renderer as `window.api`. */
@@ -188,6 +191,30 @@ export interface Api {
     discardAll(): R<AdminForms>;
     /** Admin only. Makes every draft live. */
     publishAll(): R<AdminForms>;
+  };
+
+  /** Signing in to Google and choosing the shared Sheet. Works before the app has opened. */
+  connection: {
+    status(): R<SetupStatus>;
+    /** Opens Google's sign-in page in the browser and waits for the person to finish. */
+    signIn(): R<SetupStatus>;
+    cancelSignIn(): R<null>;
+    signOut(): R<SetupStatus>;
+    /** Makes a new shared Sheet and Drive folder. The signed-in person becomes the first admin. */
+    createSheet(input: { title?: string }): R<SetupStatus>;
+    connectSheet(input: { link: string }): R<SetupStatus>;
+    /** Admin only once the app is open. Stops using the current Sheet on this computer. */
+    forgetSheet(): R<SetupStatus>;
+    /** Tries again to open the app after "no access" or "sign in again". */
+    retry(): R<SetupStatus>;
+    /** Demo copies only: leaves the sample data and starts the Google set-up. */
+    useGoogle(): R<SetupStatus>;
+    onChanged(callback: (status: SetupStatus) => void): () => void;
+  };
+
+  files: {
+    overview(): R<FilesOverview>;
+    test(): R<{ ok: boolean; message?: string }>;
   };
 
   sync: {

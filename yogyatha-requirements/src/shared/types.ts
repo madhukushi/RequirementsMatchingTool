@@ -175,6 +175,19 @@ export interface RecordByTable {
   auditLog: AuditEntry;
 }
 
+/** One computer that uses the shared database. Listed on the Files and sync screen. */
+export interface ComputerInfo {
+  id: string;
+  name: string;
+  userEmail: string;
+  lastSeen: string;
+  appVersion: string;
+  /** Folders AI may read on that computer (phase 9). */
+  folders: string[];
+  fileTypes: string[];
+  fileCount: number;
+}
+
 export interface SessionInfo {
   user: UserRecord;
   role: Role;

@@ -1,9 +1,8 @@
 import { app, BrowserWindow, dialog, shell } from 'electron';
 import { join } from 'node:path';
 import { registerAppHandlers } from './ipc/app';
-import { registerHandlers } from './ipc/register';
-import { createBackend, type Backend } from './backend';
-import { channels } from '../shared/channels';
+import { registerConnectionHandlers } from './ipc/connection';
+import { Runtime } from './runtime';
 import { colors, sizes } from '../renderer/styles/tokens';
 
 const devUrl = process.env.VITE_DEV_SERVER_URL;
@@ -11,7 +10,7 @@ const devUrl = process.env.VITE_DEV_SERVER_URL;
 // Tests start the app with their own empty data folder.
 if (process.env.YOGYATHA_USER_DATA) app.setPath('userData', process.env.YOGYATHA_USER_DATA);
 
-let backend: Backend | null = null;
+let runtime: Runtime | null = null;
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -40,6 +39,9 @@ function createWindow(): void {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
+    // The page may reload itself (after the first-run set-up), which is a "navigation" to the same address.
+    const here = win.webContents.getURL().split('#')[0];
+    if (url.split('#')[0] === here) return;
     if (!devUrl || !url.startsWith(devUrl)) event.preventDefault();
   });
 
@@ -62,15 +64,10 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     registerAppHandlers();
     try {
-      backend = await createBackend({
-        dataDir: app.getPath('userData'),
-        // Tell every window when the sync state changes (the title bar shows it).
-        onSyncStatus: (status) => {
-          for (const win of BrowserWindow.getAllWindows())
-            win.webContents.send(channels.sync.statusChanged, status);
-        },
-      });
-      registerHandlers(backend);
+      runtime = new Runtime();
+      registerConnectionHandlers(runtime);
+      // Opens the app now if it is set up. Otherwise the window starts on the sign-in wizard.
+      await runtime.activate();
     } catch (err) {
       dialog.showErrorBox(
         'Yogyatha Requirements',
@@ -89,10 +86,10 @@ if (!app.requestSingleInstanceLock()) {
   // Closing waits for a sync that is part-way through, so the database is never closed under it.
   let closed = false;
   app.on('before-quit', (event) => {
-    if (closed || !backend) return;
+    if (closed || !runtime) return;
     event.preventDefault();
     closed = true;
-    void backend
+    void runtime
       .close()
       .catch(() => undefined)
       .finally(() => app.quit());

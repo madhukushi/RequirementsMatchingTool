@@ -101,6 +101,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - Files and sync screen (screen 6): shared database choice (Google Drive and OneDrive show "Coming soon"), computers table, Change folders, Add a computer.
 - Conflict dialog.
 
+**Status:** built, awaiting approval. Decisions are in docs/07 section H. Not built here: the AI key step of the wizard (Phase 8) and "Change folders" (Phase 9).
+
 **Done when**: two copies of the app on two computers see each other's changes within a minute. Editing the same record on both opens the conflict dialog. The app works offline and catches up afterwards.
 
 ## Phase 11: Polish and release

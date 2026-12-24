@@ -74,6 +74,26 @@ const api: Api = {
     discardAll: () => call(c.forms.discardAll),
     publishAll: () => call(c.forms.publishAll),
   },
+  connection: {
+    status: () => call(c.connection.status),
+    signIn: () => call(c.connection.signIn),
+    cancelSignIn: () => call(c.connection.cancelSignIn),
+    signOut: () => call(c.connection.signOut),
+    createSheet: (input) => call(c.connection.createSheet, input),
+    connectSheet: (input) => call(c.connection.connectSheet, input),
+    forgetSheet: () => call(c.connection.forgetSheet),
+    retry: () => call(c.connection.retry),
+    useGoogle: () => call(c.connection.useGoogle),
+    onChanged: (callback) => {
+      const listener = (_event: unknown, status: Parameters<typeof callback>[0]) => callback(status);
+      ipcRenderer.on(c.connection.changed, listener);
+      return () => ipcRenderer.removeListener(c.connection.changed, listener);
+    },
+  },
+  files: {
+    overview: () => call(c.files.overview),
+    test: () => call(c.files.test),
+  },
   sync: {
     status: () => call(c.sync.status),
     syncNow: () => call(c.sync.syncNow),

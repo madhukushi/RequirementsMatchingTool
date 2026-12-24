@@ -3,10 +3,13 @@ import { Button } from './components/Button';
 import { AppShell } from './shell/AppShell';
 import { FormSettingsScreen } from './screens/admin/FormSettingsScreen';
 import { DesignScreen } from './screens/design/DesignScreen';
+import { FilesSyncScreen } from './screens/files-sync/FilesSyncScreen';
+import { SetupScreen } from './screens/setup/SetupScreen';
 import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
 import { RequirementScreen } from './screens/requirement/RequirementScreen';
 import { RequirementsScreen } from './screens/requirements/RequirementsScreen';
 import { useHashRoute } from './hooks/useHashRoute';
+import { isOpen, useConnection } from './hooks/useConnection';
 import { useSyncStatus } from './hooks/useSyncStatus';
 import { useSession } from './state/session';
 import { defaultPath, designPath, findRoute, newPath, recordIdFromPath } from './routes';
@@ -16,11 +19,13 @@ import styles from './App.module.css';
 export function App() {
   const { status, user, demo, error, load } = useSession();
   const [path, navigate] = useHashRoute();
-  const sync = useSyncStatus();
+  const connection = useConnection();
+  const open = isOpen(connection.status);
+  const sync = useSyncStatus(open);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (open) void load();
+  }, [open, load]);
 
   const route = findRoute(path);
   const isDesign = path === designPath;
@@ -34,7 +39,21 @@ export function App() {
     if (status === 'ready' && (blocked || unknown)) navigate(defaultPath);
   }, [status, blocked, unknown, navigate]);
 
-  if (status === 'loading') {
+  if (connection.failed) {
+    return (
+      <div className={styles.center} role="alert">
+        <h1 className="text-title">{strings.app.errorTitle}</h1>
+        <p>{strings.app.errorBody}</p>
+      </div>
+    );
+  }
+
+  // Before the app can open: sign in, choose the shared Sheet, sign in again, or no access.
+  if (connection.status && !open) {
+    return <SetupScreen status={connection.status} onStatus={connection.set} />;
+  }
+
+  if (status === 'loading' || (!connection.status && !connection.failed)) {
     return (
       <div className={styles.center} role="status">
         {strings.app.loading}
@@ -64,6 +83,8 @@ export function App() {
         <RequirementsScreen me={user} navigate={navigate} />
       ) : route?.path === '/admin/form-settings' && !blocked ? (
         <FormSettingsScreen />
+      ) : route?.path === '/files-sync' && !blocked ? (
+        <FilesSyncScreen isAdmin={user.role === 'admin'} />
       ) : route && !blocked ? (
         <PlaceholderScreen route={route} />
       ) : null}

@@ -113,6 +113,9 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   handle(c.forms.discardAll, none, () => f.discardAll());
   handle(c.forms.publishAll, none, () => f.publishAll());
 
+  handle(c.files.overview, none, () => services.files.overview());
+  handle(c.files.test, none, () => services.files.test());
+
   handle(c.sync.status, none, () => engine.status());
   handle(c.sync.syncNow, none, () => {
     session.requireUser();

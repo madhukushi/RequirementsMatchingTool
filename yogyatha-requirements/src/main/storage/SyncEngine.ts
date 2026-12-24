@@ -192,7 +192,10 @@ export class SyncEngine {
     try {
       const blocked = new Set<string>();
       let sliceStart = performance.now();
-      for (const entry of this.cache.outbox()) {
+      const entries = this.cache.outbox();
+      const sent = new Set<number>();
+      for (const entry of entries) {
+        if (sent.has(entry.seq)) continue;
         // A long outbox is pushed in short slices, so the window can still repaint and answer clicks in between.
         if (performance.now() - sliceStart > sliceMs) {
           await new Promise<void>((resume) => setImmediate(resume));
@@ -206,7 +209,31 @@ export class SyncEngine {
           continue;
         }
         try {
-          await this.push(entry);
+          if (entry.op === 'create') {
+            // A run of new records goes in one request, so an import does not hit the shared database's request limit.
+            const group = entries
+              .filter(
+                (e) =>
+                  e.seq >= entry.seq &&
+                  !sent.has(e.seq) &&
+                  e.op === 'create' &&
+                  e.table === entry.table &&
+                  e.state !== 'conflict' &&
+                  !blocked.has(`${e.table}:${e.recordId}`),
+              )
+              .slice(0, this.adapter.createBatchSize);
+            for (const e of group) sent.add(e.seq);
+            try {
+              await this.pushCreates(entry.table, group);
+            } catch (err) {
+              for (const e of group) blocked.add(`${e.table}:${e.recordId}`);
+              // The entry the loop is on is recorded below, with the same message.
+              for (const e of group)
+                if (e.seq !== entry.seq)
+                  this.cache.recordAttempt(e.seq, err instanceof Error ? err.message : 'Unknown error');
+              throw err;
+            }
+          } else await this.push(entry);
         } catch (err) {
           if (err instanceof ConflictError) {
             this.cache.markConflict(entry.seq, err.stored as unknown as Record<string, unknown>);
@@ -231,6 +258,20 @@ export class SyncEngine {
 
     this.last = this.compute(problem, offline);
     return this.last;
+  }
+
+  private async pushCreates(table: TableName, group: OutboxEntry[]): Promise<void> {
+    const rows = group.map((e) => {
+      const { version: _v, ...row } = e.payload;
+      return row;
+    });
+    const results = await this.adapter.createMany(table, rows as never);
+    this.cache.batch(() => {
+      group.forEach((entry, i) => {
+        const result = results[i];
+        if (result) this.afterWrite(entry, result as never);
+      });
+    });
   }
 
   private async push(entry: OutboxEntry): Promise<void> {

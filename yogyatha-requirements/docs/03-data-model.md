@@ -11,6 +11,8 @@ Rules for every table:
 
 ## 1. Tables (Sheet tabs)
 
+Two more tabs are not tables of records: `Computers` (id, name, userEmail, lastSeen, appVersion, folders, fileTypes, fileCount) and `Settings` (key, value). See docs/04.
+
 ### Requirements
 
 One row for each buyer, seller or builder requirement.

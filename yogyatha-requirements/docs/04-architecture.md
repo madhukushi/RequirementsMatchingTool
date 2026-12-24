@@ -113,7 +113,13 @@ export interface StorageAdapter {
 - Find rows by `id` using a cached index (`id` to row number). Rebuild the index on every full pull. Write rows by looking up the current row number again just before writing.
 - Updating a row: read it, compare `version`, write version + 1. Use a short retry (three tries, growing wait) when the API says the quota is exceeded.
 - Photos go to Google Drive in `Yogyatha/Photos/<record number>/`. Keep a small thumbnail beside the original.
-- JSON columns (`data`, `published`, `draft`, `meta`) are stored as text.
+- JSON columns (`data`, `published`, `draft`, `aliases`, `meta`) are stored as text. Values are written as they are (`RAW`), so a phone number stays text and `=SUM(...)` is never run.
+- A new field on a record adds a column to the header, so new fields such as `followUpOn` need no change to the Sheet by hand. Columns the app does not know are left alone.
+- Two extra tabs: `Computers` (one row per computer, updated at most every 5 minutes) and `Settings` (`folderId`, so a second computer finds the Drive folder from the Sheet link).
+- `createMany` writes a run of new rows in one request. The sync engine uses it for up to 200 creates in a row, because Google allows about 60 writes a minute for each person.
+- A pull asks Drive for the Sheet's modified time first and re-reads a tab only if it changed. It also re-reads rows from the last 5 minutes, so a computer with a slow clock cannot hide a change.
+- Requests that Google refuses for quota are tried again after 1, 3 and 8 seconds, then count as offline. A refused sign-in (401 twice) is "sign in again".
+- Sign-in is OAuth with PKCE in the system browser and a loopback address. Only the refresh token is kept, encrypted with `safeStorage` (`google-token.bin`). Which Sheet is used is in `connection.json`, which holds no secret.
 
 ### Local cache and offline queue
 
@@ -124,7 +130,7 @@ export interface StorageAdapter {
 - `Save` writes only to the SQLite `drafts` table (not the outbox), with the version the draft began on. `Save changes` writes the record and adds it to the outbox, then deletes the draft. A draft whose base version differs from the record's version is stale: warn before `Save changes`.
 - Edits to a record whose last queued change has not been pushed are merged into that outbox entry, which keeps the first base version.
 - If a sync is requested while one is running, one more pass runs straight after, so an edit made mid-sync is not left waiting for the next 30-second run.
-- Demo mode (until the Google adapter in phase 10) uses `MemoryAdapter`, saved to `demo-shared-database.json` beside the cache. A release build (`YOGYATHA_RELEASE=1`) leaves the sample data out.
+- Demo mode (a build that is not a release, with no Sheet chosen) uses `MemoryAdapter`, saved to `demo-shared-database.json` beside the cache. A release build (`YOGYATHA_RELEASE=1`) leaves the sample data out.
 
 ### Conflicts
 

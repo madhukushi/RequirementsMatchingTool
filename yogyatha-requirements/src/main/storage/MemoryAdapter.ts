@@ -1,4 +1,4 @@
-import type { BaseRecord, RecordByTable, Requirement, TableName } from '../../shared/types';
+import type { BaseRecord, ComputerInfo, RecordByTable, Requirement, TableName } from '../../shared/types';
 import { tableNames } from '../../shared/types';
 import {
   ConflictError,
@@ -14,6 +14,8 @@ type Row = BaseRecord & Record<string, unknown>;
 /** In-memory shared database for tests and demo mode. Behaves like the Google Sheet adapter will. */
 export class MemoryAdapter implements StorageAdapter {
   readonly kind = 'memory' as const;
+  /** Small, so a long push never keeps the window waiting. */
+  readonly createBatchSize = 5;
   private readonly tables = new Map<TableName, Map<string, Row>>();
   private readonly files = new Map<string, { data: Buffer; mime: string }>();
   private offline = false;
@@ -29,11 +31,16 @@ export class MemoryAdapter implements StorageAdapter {
 
   /** All rows, for saving to disk. */
   snapshot(): Record<string, Row[]> {
-    return Object.fromEntries([...this.tables].map(([name, rows]) => [name, [...rows.values()]]));
+    const out: Record<string, unknown[]> = Object.fromEntries(
+      [...this.tables].map(([name, rows]) => [name, [...rows.values()]]),
+    );
+    out['computers'] = [...this.computerRows.values()];
+    return out as Record<string, Row[]>;
   }
 
   /** Loads rows saved by snapshot(). */
   restoreSnapshot(data: Record<string, Row[]>): void {
+    for (const c of (data['computers'] ?? []) as unknown as ComputerInfo[]) this.computerRows.set(c.id, c);
     for (const name of tableNames) {
       const rows = data[name];
       if (!rows) continue;
@@ -119,6 +126,28 @@ export class MemoryAdapter implements StorageAdapter {
     t.set(stored.id, stored);
     this.onChange?.();
     return structuredClone(stored) as unknown as RecordByTable[K];
+  }
+
+  async createMany<K extends TableName>(
+    table: K,
+    rows: readonly Omit<RecordByTable[K], 'version'>[],
+  ): Promise<RecordByTable[K][]> {
+    const out: RecordByTable[K][] = [];
+    for (const row of rows) out.push(await this.create(table, row));
+    return out;
+  }
+
+  private readonly computerRows = new Map<string, ComputerInfo>();
+
+  async heartbeat(info: ComputerInfo): Promise<void> {
+    this.guard();
+    this.computerRows.set(info.id, structuredClone(info));
+    this.onChange?.();
+  }
+
+  async computers(): Promise<ComputerInfo[]> {
+    this.guard();
+    return structuredClone([...this.computerRows.values()]);
   }
 
   async update<K extends TableName>(table: K, row: RecordByTable[K]): Promise<RecordByTable[K]> {

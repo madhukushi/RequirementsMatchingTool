@@ -121,8 +121,27 @@ export function installFakeApi(rig: Rig) {
             : null,
         ),
     },
+    connection: {
+      status: () =>
+        wrap(() => ({
+          stage: 'demo' as const,
+          email: null,
+          sheetUrl: null,
+          message: null,
+          demoAvailable: true,
+        })),
+      onChanged: () => () => {},
+    },
+    files: {
+      overview: () => wrap(() => rig.files.overview()),
+      test: () => wrap(() => rig.files.test()),
+    },
     sync: {
       status: () => wrap(() => rig.engine.status()),
+      syncNow: () => wrap(() => rig.engine.syncNow()),
+      conflicts: () => wrap(() => rig.engine.conflicts()),
+      resolve: (x: { seq: number; resolution: Parameters<typeof rig.engine.resolveConflict>[1] }) =>
+        wrap(() => rig.engine.resolveConflict(x.seq, x.resolution)),
       onStatus: () => () => {},
     },
   };

@@ -4,6 +4,7 @@ release
 *.log
 .env
 .env.*
+!.env.example
 .shots
 test-results
 playwright-report

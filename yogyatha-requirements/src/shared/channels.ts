@@ -66,6 +66,23 @@ export const channels = {
     discardAll: 'forms:discardAll',
     publishAll: 'forms:publishAll',
   },
+  connection: {
+    status: 'connection:status',
+    signIn: 'connection:signIn',
+    cancelSignIn: 'connection:cancelSignIn',
+    signOut: 'connection:signOut',
+    createSheet: 'connection:createSheet',
+    connectSheet: 'connection:connectSheet',
+    forgetSheet: 'connection:forgetSheet',
+    retry: 'connection:retry',
+    useGoogle: 'connection:useGoogle',
+    /** Main to renderer: the sign-in or the connection to the Sheet changed. */
+    changed: 'connection:changed',
+  },
+  files: {
+    overview: 'files:overview',
+    test: 'files:test',
+  },
   sync: {
     status: 'sync:status',
     syncNow: 'sync:syncNow',

@@ -1,4 +1,4 @@
-import type { BaseRecord, RecordByTable, TableName } from '../../shared/types';
+import type { BaseRecord, ComputerInfo, RecordByTable, TableName } from '../../shared/types';
 
 /** The stored copy has a higher version than the one sent. Carries the stored row so the user can choose. */
 export class ConflictError<T extends BaseRecord = BaseRecord> extends Error {
@@ -40,6 +40,8 @@ export interface ListOptions {
  */
 export interface StorageAdapter {
   readonly kind: 'memory' | 'googleSheet' | 'googleDrive' | 'oneDrive';
+  /** Most rows `createMany` should get at once. Every row costs a request for a network store, but only time for a local one. */
+  readonly createBatchSize: number;
   connect(): Promise<void>;
   health(): Promise<{ ok: boolean; message?: string }>;
 
@@ -52,10 +54,22 @@ export interface StorageAdapter {
   create<K extends TableName>(table: K, row: Omit<RecordByTable[K], 'version'>): Promise<RecordByTable[K]>;
   /** `row.version` is the version the user opened. Throws ConflictError if the stored version is higher. Returns the row at version + 1. */
   update<K extends TableName>(table: K, row: RecordByTable[K]): Promise<RecordByTable[K]>;
+  /**
+   * Writes many new rows in one request, in order. The result has one stored row for each input row. Used when
+   * the outbox holds a long run of creates (an Excel import), so the shared database's request limit is not hit.
+   */
+  createMany<K extends TableName>(
+    table: K,
+    rows: readonly Omit<RecordByTable[K], 'version'>[],
+  ): Promise<RecordByTable[K][]>;
   softDelete(table: TableName, id: string, by: string): Promise<void>;
   restore(table: TableName, id: string): Promise<void>;
   /** Removes a row for good. Only the 30-day purge uses this. */
   purge(table: TableName, id: string): Promise<void>;
+
+  /** Records that this computer is using the shared database, for the Files and sync screen. */
+  heartbeat(info: ComputerInfo): Promise<void>;
+  computers(): Promise<ComputerInfo[]>;
 
   putFile(path: string, data: Buffer, mime: string): Promise<{ fileId: string }>;
   getFile(fileId: string): Promise<Buffer>;

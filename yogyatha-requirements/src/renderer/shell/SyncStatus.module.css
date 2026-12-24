@@ -5,3 +5,23 @@
   color: var(--color-nav-text);
   white-space: nowrap;
 }
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-field);
+  font: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.button:hover {
+  text-decoration: underline;
+}
+.button:focus-visible {
+  outline: 2px solid var(--color-on-dark);
+}

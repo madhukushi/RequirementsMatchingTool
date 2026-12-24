@@ -1,6 +1,7 @@
 import { CallNotesService } from './CallNotesService';
 import type { ServiceContext } from './context';
 import { ExcelService } from './ExcelService';
+import { FilesService } from './FilesService';
 import { FormsService } from './FormsService';
 import { ListsAdminService } from './ListsAdminService';
 import { ListsService } from './ListsService';
@@ -13,6 +14,7 @@ export interface Services {
   listsAdmin: ListsAdminService;
   forms: FormsService;
   excel: ExcelService;
+  files: FilesService;
 }
 
 export function createServices(ctx: ServiceContext): Services {
@@ -25,5 +27,6 @@ export function createServices(ctx: ServiceContext): Services {
     listsAdmin: new ListsAdminService(ctx),
     forms: new FormsService(ctx),
     excel: new ExcelService(ctx, requirements, lists),
+    files: new FilesService(ctx),
   };
 }

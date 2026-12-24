@@ -37,7 +37,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Pending
 
-1. Owner approval of Phase 5 (built, not committed). Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+1. Owner approval of Phase 10 (built, not committed). Phase 5 is committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
 2. Next phase by the new order: Phase 10 (Google Sheets, sign-in, Files and sync), then 6, 7, 8, 9, 11.
 3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 06 and 07 of the app.
 4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
@@ -61,7 +61,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phase 10 onward: do not start until Phase 5 is approved.
+- Phases 6, 7, 8, 9, 11: not started. Phase 10 is built and awaiting approval.
 - Photos and files (Phase 6), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep
@@ -78,3 +78,9 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Built: Form fields tab, Add a field dialog (12 types), Preview form, Dropdown lists tab (reorder, usage, allow-new, review of typed areas, replace before delete), Draft and Publish with the counter, "Show in list" columns. Decisions in docs/07 section G.
 - Checks: lint, typecheck clean; 265 unit tests; build ok; 10 of 10 e2e tests pass (admin journey with a real mouse drag, staff forbidden on 17 admin calls).
 - Screenshots compared with Figma 11, 12, 13 (`node scripts/screenshot-admin.mjs`, output `.shots/`).
+
+## Phase 10 status
+
+- Built against a fake Google only. Not yet tried with a real Google client id, Sheet or sign-in. Needs `.env` with `YOGYATHA_GOOGLE_CLIENT_ID` (see `.env.example`).
+- Built: `GoogleSheetsAdapter` (Sheets and Drive), PKCE sign-in with safeStorage token, wizard (sign in, make or connect a Sheet), no-access and sign-in-again screens, Files and sync screen, conflict dialog, batched creates in the sync engine, Computers and Settings tabs.
+- Not built: AI key step in the wizard (Phase 8), Change folders and file counts (Phase 9), Google Drive and OneDrive as database choices.

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { ulid } from 'ulid';
-import type { SyncStatus } from '../shared/types';
+import type { ComputerInfo, SyncStatus } from '../shared/types';
 import { createServices, type Services } from './services';
 import type { ServiceContext } from './services/context';
 import { SessionService } from './services/SessionService';
@@ -10,6 +10,7 @@ import { LocalCache } from './storage/LocalCache';
 import { localDay } from './services/RequirementsService';
 import { backupDaily } from './storage/backups';
 import { MemoryAdapter } from './storage/MemoryAdapter';
+import type { StorageAdapter } from './storage/StorageAdapter';
 import { SyncEngine } from './storage/SyncEngine';
 
 export interface Backend {
@@ -21,25 +22,46 @@ export interface Backend {
   close(): Promise<void>;
 }
 
+/** The person is not on the Users list, or this is the first sign-in and the list could not be read. */
+export class NoAccessError extends Error {
+  readonly code = 'NO_ACCESS';
+  constructor(
+    message: string,
+    readonly offline: boolean,
+  ) {
+    super(message);
+    this.name = 'NoAccessError';
+  }
+}
+
+export interface GoogleMode {
+  adapter: StorageAdapter;
+  /** The signed-in Google account. The Users tab decides the role. */
+  email: string;
+  /** Name of the local database file. One per shared Sheet, so a copy of one Sheet never mixes with another. */
+  dbName: string;
+  appVersion: string;
+}
+
 interface Options {
   dataDir: string;
   onSyncStatus: (status: SyncStatus) => void;
   /** Demo mode starts as this sample user. */
   demoUserId?: string;
+  /** Use the shared Google Sheet instead of the sample data. */
+  google?: GoogleMode;
 }
 
 /**
  * Builds the local cache, the shared-database adapter, the sync engine and the services.
- * Until the Google Sheets adapter exists (phase 10) the app runs in demo mode: the "shared database" is an in-memory
+ * In demo mode (no Sheet chosen yet): the "shared database" is an in-memory
  * adapter that is saved to a file next to the local cache, so restarts behave like a real shared store.
  */
-export async function createBackend({
-  dataDir,
-  onSyncStatus,
-  demoUserId = 'u-priya',
-}: Options): Promise<Backend> {
+export async function createBackend(options: Options): Promise<Backend> {
+  if (options.google) return createGoogleBackend(options, options.google);
+  const { dataDir, onSyncStatus, demoUserId = 'u-priya' } = options;
   if (!__DEMO_MODE__) {
-    throw new Error('The shared database is not set up yet. Google Sheets sign-in arrives in phase 10.');
+    throw new Error('Sign in and choose the shared Sheet first.');
   }
 
   const cache = LocalCache.open(join(dataDir, 'yogyatha.db'));
@@ -81,7 +103,7 @@ export async function createBackend({
     session,
     clock: () => new Date(),
     newId: () => ulid(),
-    computerId: hostname(),
+    computerId: computerName(),
   };
 
   return {
@@ -96,6 +118,83 @@ export async function createBackend({
         clearTimeout(timer);
         save();
       }
+      cache.close();
+    },
+  };
+}
+
+/** The name of this computer. Tests may set their own, so two copies on one PC look like two computers. */
+export const computerName = (): string => process.env['YOGYATHA_COMPUTER_NAME'] || hostname();
+
+const userForEmail = (cache: LocalCache, email: string) =>
+  cache.list('users').find((u) => u.active && !u.deletedAt && u.email.toLowerCase() === email.toLowerCase());
+
+/**
+ * The real thing: the local cache fills from the shared Google Sheet and every edit is sent back to it.
+ * The role comes from the Users tab by email (docs/07 decision 2). A person who is not on it gets no access.
+ */
+async function createGoogleBackend(
+  { dataDir, onSyncStatus }: Options,
+  { adapter, email, dbName, appVersion }: GoogleMode,
+): Promise<Backend> {
+  const cache = LocalCache.open(join(dataDir, dbName));
+  const backup = backupDaily(cache, dataDir, localDay(new Date()));
+  const computerId = computerName();
+
+  const info = (): ComputerInfo => ({
+    id: computerId,
+    name: computerId,
+    userEmail: email,
+    lastSeen: new Date().toISOString(),
+    appVersion,
+    // Folders and file counts come with file search (phase 9).
+    folders: [],
+    fileTypes: [],
+    fileCount: 0,
+  });
+  const engine = new SyncEngine(cache, adapter, {
+    onStatus: (status) => {
+      onSyncStatus(status);
+      // Tell the shared database this computer is alive. A failure here must never disturb the person.
+      if (status.kind === 'upToDate') void adapter.heartbeat(info()).catch(() => undefined);
+    },
+  });
+  await adapter.connect().catch(() => undefined); // offline is fine: the local copy is used
+  await engine.syncNow();
+
+  const user = userForEmail(cache, email);
+  if (!user) {
+    await engine.shutdown();
+    await backup;
+    cache.close();
+    const offline = engine.status().kind === 'offline';
+    throw new NoAccessError(
+      offline
+        ? 'Connect to the internet once to finish signing in.'
+        : `${email} is not on the Users list. Ask an admin to add you.`,
+      offline,
+    );
+  }
+  engine.start();
+
+  const session = new SessionService(cache, user.id, false);
+  const ctx: ServiceContext = {
+    cache,
+    engine,
+    adapter,
+    session,
+    clock: () => new Date(),
+    newId: () => ulid(),
+    computerId,
+  };
+  return {
+    services: createServices(ctx),
+    session,
+    engine,
+    ctx,
+    async close() {
+      await engine.shutdown();
+      await backup;
       cache.close();
     },
   };
