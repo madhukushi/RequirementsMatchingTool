@@ -90,3 +90,23 @@ Answers from the owner to the product review in `improvements.md`.
 - **Conflicts:** a conflict opens from "Sync problem, tap for details". It shows only the fields that differ, one record at a time, with Keep mine, Use theirs and Choose field by field. The last decision closes the dialog. No Figma design.
 - **Files and sync:** Google Drive and OneDrive are shown as "Coming soon". "Change folders" is shown but disabled until file search (Phase 9), and the folders, file types and file counts are empty until then. "Add a computer" shows the steps and the Sheet link to copy. The renderer never opens links itself.
 - **Testing without Google:** the tests use a built-in fake Google (`tests/unit/helpers/fakeGoogle.ts`). It is not proof that real Google accepts the same calls. Before relying on it, try one real sign-in and Sheet with the real client id.
+
+## I. Phase 6 decisions (2026-12-24)
+
+- **File types:** JPG and PNG only, checked by the first bytes of the file, not its name. WebP and iPhone HEIC pictures are refused with a message ("Only JPG and PNG pictures can be added."). 10 MB each, 10 per record.
+- **Where files are read:** "Add photos" opens the system picker in the main process. Dropped pictures are sent as bytes, never as a path. Nothing in the renderer names a path.
+- **Caption:** starts as the file name without the extension, and is edited from the pencil icon on the thumbnail (Edit photo: caption, Replace photo). 60 characters at most.
+- **Replace:** makes a new photo in the old one's place with the same caption and position, and deletes the old one. Every computer then sees a delete and an add, not a half-done edit.
+- **Delete:** asks first ("Delete this photo?"), because the files are removed from the shared folder.
+- **Reorder:** drag a thumbnail in the viewer, or Alt with the left or right arrow. The order is saved in each photo's `position`.
+- **Upload queue:** a photo is shown at once from this PC and uploads in the background. The form shows "Waiting to upload" (also while offline). If the shared folder refuses the picture, it shows "Upload failed. It will be tried again." with a Retry link, and the photo stays queued. The failed state is kept in memory, so after a restart it shows "Waiting to upload" until the next try.
+- **New requirement:** pictures added before the first Save changes are kept on this PC and listed in the draft (`pendingPhotos`). They become photos when the record is saved, like pending call notes. Discarding the draft removes the files. View photos works for these too (the design says it is disabled on a new form).
+- **Clean-up:** pictures on this PC that belong to no photo and no draft are removed once they are two days old.
+- **Demo mode:** the demo "shared folder" is in memory and is not saved between runs, so a picture that was added on another computer is only available on this PC. Pictures added on this PC are always kept in the local photo folder.
+- **Not built:** WebP and HEIC, photos on the Seller and Builder "File" field (Phase 9 and later), and showing a photo count in the list.
+
+### J. Small improvements from improvements.md (2026-12-24)
+
+- A record that is not in the shared database yet shows "New" in the list, in italics, with the hint "Number given when saved to the shared database". The record screen subtitle says the same instead of showing YR-new-…. No Figma design for either; the wording comes from improvements.md item 14.
+- The list has Waiting on choices (Our team, Customer, The MD) beside the follow-up choices, built from the existing Chip. They are not remembered between visits. A column was not added, because the table widths follow screen 2.
+- The Sync problem dialog also says how many changes are waiting to be sent.

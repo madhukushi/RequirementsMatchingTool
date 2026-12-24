@@ -67,6 +67,8 @@ Common, searchable fields are real columns. Anything an admin adds later goes in
 
 Images are stored as files in a shared Drive folder `Yogyatha/Photos/<record number>/`. Never put image data inside the Sheet.
 
+A photo is first created on this PC with an empty `driveFileId`. The sync engine uploads the picture and the thumbnail, then sends the row, so a row in the shared database always has a real file id. Replacing a picture creates a new photo (same caption and position) and deletes the old one. A draft can also carry `pendingPhotos` (`{ id, caption }`) for pictures added before the record is shared. Their files wait on this PC and become photos when the record is saved.
+
 ### FormConfig
 
 One row per form. The row holds a published configuration and an optional draft.
