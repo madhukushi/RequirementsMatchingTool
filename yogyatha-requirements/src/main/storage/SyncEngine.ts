@@ -24,12 +24,13 @@ interface Options {
   now?: () => Date;
   onStatus?: (status: SyncStatus) => void;
   /**
-   * Called just before a new record is sent. It may do work the record depends on (a photo uploads its picture) and
-   * returns the entry as it stands afterwards. A new record this runs for is always sent on its own, not in a batch.
+   * Called just before a new or edited record is sent. It may do work the record depends on (a photo uploads its
+   * picture) and returns the entry as it stands afterwards. A new record this runs for is sent on its own, not in a
+   * batch.
    */
   prepare?: (entry: OutboxEntry) => Promise<OutboxEntry>;
-  /** Tables whose new records need `prepare`. */
-  prepareTables?: readonly TableName[];
+  /** Which entries need `prepare`. */
+  needsPrepare?: (entry: OutboxEntry) => boolean;
   /** Called after a delete has reached the shared database, to clean up what the record owned. Must not throw. */
   afterDelete?: (table: TableName, recordId: string) => Promise<void>;
 }
@@ -219,7 +220,7 @@ export class SyncEngine {
           continue;
         }
         try {
-          if (entry.op === 'create' && !this.needsPrepare(entry.table)) {
+          if (entry.op === 'create' && !this.needsPrepare(entry)) {
             // A run of new records goes in one request, so an import does not hit the shared database's request limit.
             const group = entries
               .filter(
@@ -229,7 +230,8 @@ export class SyncEngine {
                   e.op === 'create' &&
                   e.table === entry.table &&
                   e.state !== 'conflict' &&
-                  !blocked.has(`${e.table}:${e.recordId}`),
+                  !blocked.has(`${e.table}:${e.recordId}`) &&
+                  !this.needsPrepare(e),
               )
               .slice(0, this.adapter.createBatchSize);
             for (const e of group) sent.add(e.seq);
@@ -270,8 +272,12 @@ export class SyncEngine {
     return this.last;
   }
 
-  private needsPrepare(table: TableName): boolean {
-    return !!this.opts.prepare && !!this.opts.prepareTables?.includes(table);
+  private needsPrepare(entry: OutboxEntry): boolean {
+    return !!this.opts.prepare && !!this.opts.needsPrepare?.(entry);
+  }
+
+  private async ready(entry: OutboxEntry): Promise<OutboxEntry> {
+    return this.needsPrepare(entry) && this.opts.prepare ? this.opts.prepare(entry) : entry;
   }
 
   private async pushCreates(table: TableName, group: OutboxEntry[]): Promise<void> {
@@ -292,15 +298,16 @@ export class SyncEngine {
     const { table, recordId } = entry;
     switch (entry.op) {
       case 'create': {
-        const ready = this.needsPrepare(table) && this.opts.prepare ? await this.opts.prepare(entry) : entry;
+        const ready = await this.ready(entry);
         const { version: _v, ...row } = ready.payload;
         const result = await this.adapter.create(table, row as never);
         this.cache.batch(() => this.afterWrite(ready, result));
         return;
       }
       case 'update': {
-        const result = await this.adapter.update(table, entry.payload as never);
-        this.cache.batch(() => this.afterWrite(entry, result));
+        const ready = await this.ready(entry);
+        const result = await this.adapter.update(table, ready.payload as never);
+        this.cache.batch(() => this.afterWrite(ready, result));
         return;
       }
       case 'softDelete':

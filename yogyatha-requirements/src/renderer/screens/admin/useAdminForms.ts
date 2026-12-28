@@ -21,6 +21,7 @@ export function useAdminForms() {
   const [lists, setLists] = useState<AdminListSummary[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef<AdminForms | null>(null);
   const lastError = useRef('');
@@ -45,6 +46,11 @@ export function useAdminForms() {
     return () => {
       cancelled = true;
     };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    setPhase('loading');
+    setAttempt((n) => n + 1);
   }, []);
 
   /** Runs one change. `send` gets the forms as they are now. Returns true when it worked. */
@@ -113,6 +119,7 @@ export function useAdminForms() {
 
   return {
     phase,
+    retry,
     forms,
     lists,
     notice,

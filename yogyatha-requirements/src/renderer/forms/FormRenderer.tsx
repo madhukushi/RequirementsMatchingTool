@@ -5,15 +5,14 @@ import { mapUrl } from '../../shared/validation';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Field } from '../components/Field';
-import { FileTag } from '../components/FileTag';
 import { SegmentedSwitch } from '../components/SegmentedSwitch';
 import { SelectField } from '../components/SelectField';
 import { TextArea } from '../components/TextArea';
 import { Toggle } from '../components/Toggle';
-import { ExternalLink, Eye, ImagePlus, IndianRupee, Paperclip, Phone } from '../components/icons';
-import type { FileType } from '../components/FileTag';
+import { ExternalLink, Eye, ImagePlus, IndianRupee, Phone } from '../components/icons';
 import { strings } from '../strings';
 import { AutoMatchInput } from './AutoMatchInput';
+import { FileRow, type FileActions } from './FileRow';
 import { toRows, type FieldValue, type FormErrors, type FormState } from './formModel';
 import styles from './FormRenderer.module.css';
 
@@ -31,7 +30,12 @@ interface FormRendererProps {
   autoFocusKey?: string;
   /** The working Photos row. Without it the row is the empty one from the design, as in the admin preview. */
   photos?: ReactNode;
+  /** Picks and opens the file of a File field. Without it the buttons are off, as in the admin preview. */
+  files?: FileActions;
 }
+
+/** Inputs with a control of their own that a label can point to. The others are named by their group or button. */
+const unlabelled: ReadonlySet<string> = new Set(['partySwitch', 'chips', 'yesNo', 'photos', 'file']);
 
 /** Draws any form definition. Every input type from docs/03 has a control here. */
 export function FormRenderer({
@@ -45,6 +49,7 @@ export function FormRenderer({
   onBlur,
   autoFocusKey,
   photos,
+  files,
 }: FormRendererProps) {
   const rows = useMemo(() => toRows(form.fields.filter((f) => f.shown)), [form]);
 
@@ -53,13 +58,18 @@ export function FormRenderer({
       {rows.map((row) => {
         const first = row.fields[0] as FieldDefinition;
         // A row of fields (for example type, size and budget) is labelled by the group.
-        const labelFor = row.fields.length === 1 ? `field-${first.key}` : undefined;
+        const labelFor =
+          row.fields.length === 1 && !unlabelled.has(first.input) ? `field-${first.key}` : undefined;
         let dropdowns = 0;
         return (
           <div key={row.key} className={styles.row}>
-            <label className={`${styles.label} text-body-strong`} htmlFor={labelFor}>
-              {row.label}
-            </label>
+            {labelFor ? (
+              <label className={`${styles.label} text-body-strong`} htmlFor={labelFor}>
+                {row.label}
+              </label>
+            ) : (
+              <span className={`${styles.label} text-body-strong`}>{row.label}</span>
+            )}
             <div className={row.fields.length > 1 ? styles.group : styles.single}>
               {row.fields.map((f) => {
                 const width = f.input === 'dropdown' && row.fields.length > 1 ? dropdowns++ : -1;
@@ -82,6 +92,7 @@ export function FormRenderer({
                       onBlur={() => onBlur(f.key)}
                       autoFocus={autoFocusKey === f.key}
                       photos={photos}
+                      files={files}
                     />
                   </div>
                 );
@@ -107,6 +118,7 @@ interface ControlProps {
   onBlur: () => void;
   autoFocus: boolean;
   photos?: ReactNode;
+  files?: FileActions;
 }
 
 function Control({
@@ -121,6 +133,7 @@ function Control({
   onBlur,
   autoFocus,
   photos,
+  files,
 }: ControlProps) {
   const text = typeof value === 'string' ? value : '';
   const id = `field-${f.key}`;
@@ -158,6 +171,7 @@ function Control({
           value={text}
           placeholder={f.hint ?? f.label}
           options={shown.map((o) => ({ value: o.value, label: o.label }))}
+          error={error}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
         />
@@ -167,6 +181,7 @@ function Control({
     case 'autoMatch':
       return (
         <AutoMatchInput
+          id={id}
           listKey={f.listKey ?? ''}
           label={f.label}
           value={text}
@@ -248,7 +263,13 @@ function Control({
       const selected = Array.isArray(value) ? value : [];
       return (
         <div>
-          <div className={styles.chips} role="group" aria-label={f.label}>
+          <div
+            id={id}
+            className={styles.chips}
+            role="group"
+            aria-label={f.label}
+            aria-describedby={error ? `${id}-error` : undefined}
+          >
             {options
               .filter((o) => o.status === 'active' && !o.deletedAt)
               .map((o) => (
@@ -263,7 +284,7 @@ function Control({
               ))}
           </div>
           {error && (
-            <p className={`${styles.error} text-small`} role="alert">
+            <p id={`${id}-error`} className={`${styles.error} text-small`} role="alert">
               {error}
             </p>
           )}
@@ -272,7 +293,9 @@ function Control({
     }
 
     case 'file':
-      return <FileRow value={value} />;
+      return (
+        <FileRow id={id} label={f.label} value={value} error={error} files={files} onChange={onChange} />
+      );
 
     case 'photos':
       return photos ?? <PhotosArea />;
@@ -336,34 +359,6 @@ function MapLink({
       >
         {strings.form.openMap}
       </Button>
-    </div>
-  );
-}
-
-/** The Brochure row. Picking and viewing files needs the shared Drive folder, which is built in phase 6. */
-function FileRow({ value }: { value: FieldValue }) {
-  const file = typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined;
-  return (
-    <div className={styles.fileRow}>
-      {file ? (
-        <>
-          <FileTag type={file.type as FileType} />
-          <span className={`${styles.fileName} text-body`}>{file.name}</span>
-          <Button variant="quiet" icon={Eye} disabled title={strings.form.fileLater}>
-            {strings.form.fileView}
-          </Button>
-          <Button variant="secondary" icon={Paperclip} disabled title={strings.form.fileLater}>
-            {strings.form.fileReplace}
-          </Button>
-        </>
-      ) : (
-        <>
-          <span className={`${styles.fileName} ${styles.muted} text-body`}>{strings.form.noFile}</span>
-          <Button variant="secondary" icon={Paperclip} disabled title={strings.form.fileLater}>
-            {strings.form.fileAdd}
-          </Button>
-        </>
-      )}
     </div>
   );
 }

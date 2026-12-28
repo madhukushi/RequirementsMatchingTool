@@ -134,6 +134,10 @@ const api: Api = {
       return () => ipcRenderer.removeListener(c.index.progressChanged, listener);
     },
   },
+  attachments: {
+    choose: () => call(c.attachments.choose),
+    open: (input) => call(c.attachments.open, input),
+  },
   ask: {
     suggestions: () => call(c.ask.suggestions),
     find: (input) => call(c.ask.find, input),

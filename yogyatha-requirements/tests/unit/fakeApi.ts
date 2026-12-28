@@ -55,6 +55,7 @@ export function installFakeApi(rig: Rig) {
     errors?: string;
     export?: string;
     photos?: IncomingFile[] | null;
+    attachment?: IncomingFile | null;
   } = {};
   const api = {
     app: {
@@ -103,6 +104,10 @@ export function installFakeApi(rig: Rig) {
       add: (x: unknown) => wrap(() => rig.callNotes.add(addNoteSchema.parse(x))),
       update: (x: unknown) => wrap(() => rig.callNotes.update(updateNoteSchema.parse(x))),
       remove: (id: string) => wrap(() => (rig.callNotes.remove(id), null)),
+    },
+    attachments: {
+      choose: () => wrap(() => (files.attachment ? rig.attachments.keep(files.attachment) : null)),
+      open: (x: unknown) => wrap(async () => (opened.push(await rig.attachments.pathToOpen(x)), null)),
     },
     photos: {
       list: (id: string) => wrap(() => rig.photos.list(id)),

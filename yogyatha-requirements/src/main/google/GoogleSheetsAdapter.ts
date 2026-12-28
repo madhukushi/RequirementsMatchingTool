@@ -41,6 +41,8 @@ export interface GoogleSheetsOptions {
 
 /** A pull re-reads rows from the last few minutes, so a computer with a slow clock cannot make a change invisible. */
 const overlapMs = 5 * 60_000;
+/** Google takes a file and its name in one request only up to 5 MB. */
+const multipartLimit = 5 * 1024 * 1024;
 const heartbeatEveryMs = 5 * 60_000;
 const range = (tab: string, a1: string): string => encodeURIComponent(`${tab}!${a1}`);
 
@@ -431,6 +433,7 @@ export class GoogleSheetsAdapter implements StorageAdapter {
     const parts = path.split('/').filter(Boolean);
     const fileName = parts.pop() ?? 'file';
     const parent = await this.folderFor(parts);
+    if (data.length > multipartLimit) return this.putLarge(fileName, parent, data, mime);
     const boundary = `yogyatha-${this.clock().getTime().toString(36)}`;
     const meta = JSON.stringify({ name: fileName, parents: [parent] });
     const body = Buffer.concat([
@@ -445,6 +448,33 @@ export class GoogleSheetsAdapter implements StorageAdapter {
       body,
       { 'content-type': `multipart/related; boundary=${boundary}` },
     );
+    const made = (await res.json()) as { id: string };
+    return { fileId: made.id };
+  }
+
+  /** Google's resumable upload: first the name, then the bytes to the address it answers with. */
+  private async putLarge(
+    name: string,
+    parent: string,
+    data: Buffer,
+    mime: string,
+  ): Promise<{ fileId: string }> {
+    const start = await this.o.http.request(
+      'POST',
+      `${this.o.endpoints.upload}/files?uploadType=resumable&fields=id`,
+      JSON.stringify({ name, parents: [parent] }),
+      {
+        'content-type': 'application/json; charset=UTF-8',
+        'x-upload-content-type': mime,
+        'x-upload-content-length': String(data.length),
+      },
+    );
+    const address = start.headers.get('location');
+    // The sign-in token goes with the bytes, so they are only ever sent to Google's own upload address.
+    if (!address?.startsWith(`${this.o.endpoints.upload}/`)) {
+      throw new Error('Google did not accept the upload.');
+    }
+    const res = await this.o.http.request('PUT', address, new Uint8Array(data), { 'content-type': mime });
     const made = (await res.json()) as { id: string };
     return { fileId: made.id };
   }

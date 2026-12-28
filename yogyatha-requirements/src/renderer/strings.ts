@@ -1,6 +1,7 @@
 /** All user-facing text lives here so it can be translated later. */
 export const strings = {
   appName: 'Yogyatha Requirements',
+  windowTitle: (page: string) => `${page} - Yogyatha Requirements`,
   search: {
     placeholder: 'Search records, or ask AI about any file',
     shortcut: 'Ctrl K',
@@ -25,13 +26,13 @@ export const strings = {
   },
   user: { adminName: 'Admin', adminTeam: 'Managing director' },
   pages: {
-    requirements: { title: 'Requirements', phase: 4 },
-    newRequirement: { title: 'New requirement', phase: 3 },
-    workflow: { title: 'Workflow', phase: 7 },
-    matches: { title: 'Matches', phase: 8 },
-    askAi: { title: 'Ask AI', phase: 9 },
-    filesSync: { title: 'Files and sync', phase: 10 },
-    formSettings: { title: 'Form settings', phase: 5 },
+    requirements: { title: 'Requirements' },
+    newRequirement: { title: 'New requirement' },
+    workflow: { title: 'Workflow' },
+    matches: { title: 'Matches' },
+    askAi: { title: 'Ask AI' },
+    filesSync: { title: 'Files and sync' },
+    formSettings: { title: 'Form settings' },
     design: { title: 'Design system', subtitle: 'Every component in every state, to compare with Figma.' },
   },
   /** Screen 3. The time range choices, the empty board, the Closed confirmation and the move messages have no Figma wording. */
@@ -150,7 +151,6 @@ export const strings = {
     stripLoading: 'Checking for matches…',
     stripFailed: 'Matches could not be checked',
   },
-  placeholder: (phase: number) => `This screen is built in phase ${phase}.`,
   party: { buyer: 'Buyer', seller: 'Seller', builder: 'Builder' },
   app: {
     loading: 'Loading…',
@@ -190,7 +190,9 @@ export const strings = {
     fileView: 'View',
     fileReplace: 'Replace',
     fileAdd: 'Add file',
-    fileLater: 'Files are built in phase 6.',
+    fileFor: (action: string, label: string) => `${action}: ${label}`,
+    fileMissing: 'There is no file behind this name yet. Choose Replace to add one.',
+    fileFailed: 'The file could not be opened. Try again.',
     noFile: 'No file added',
   },
   requirement: {

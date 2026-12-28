@@ -8,7 +8,6 @@ import { FilesSyncScreen } from './screens/files-sync/FilesSyncScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
 import { MatchesScreen } from './screens/matches/MatchesScreen';
 import { WorkflowScreen } from './screens/workflow/WorkflowScreen';
-import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
 import { RequirementScreen } from './screens/requirement/RequirementScreen';
 import { RequirementsScreen } from './screens/requirements/RequirementsScreen';
 import { useHashRoute } from './hooks/useHashRoute';
@@ -107,8 +106,6 @@ export function App() {
         <FormSettingsScreen />
       ) : route?.path === '/files-sync' && !blocked ? (
         <FilesSyncScreen isAdmin={user.role === 'admin'} />
-      ) : route && !blocked ? (
-        <PlaceholderScreen route={route} />
       ) : null}
     </AppShell>
   );

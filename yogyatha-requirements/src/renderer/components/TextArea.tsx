@@ -1,4 +1,4 @@
-import { forwardRef, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, useId, type TextareaHTMLAttributes } from 'react';
 import styles from './Field.module.css';
 
 interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -11,6 +11,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   { label, error, className, rows = 2, ...rest },
   ref,
 ) {
+  const errorId = `${useId()}-error`;
   const classes = [styles.field, styles.textarea, error ? styles.error : '', className]
     .filter(Boolean)
     .join(' ');
@@ -23,11 +24,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
           className={styles.input}
           aria-label={label}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           {...rest}
         />
       </div>
       {error && (
-        <p className={styles.message} role="alert">
+        <p id={errorId} className={styles.message} role="alert">
           {error}
         </p>
       )}

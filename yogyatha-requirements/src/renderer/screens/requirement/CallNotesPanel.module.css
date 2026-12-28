@@ -24,6 +24,11 @@
   border: 0;
   box-shadow: none;
 }
+/* The text box has no border of its own, so the box around it shows the focus, as a field does. */
+.compose:has(textarea:focus) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
 .composeRow {
   display: flex;
   align-items: center;

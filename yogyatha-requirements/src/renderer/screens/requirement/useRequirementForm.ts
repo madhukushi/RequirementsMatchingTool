@@ -346,7 +346,9 @@ export function useRequirementForm({ routeId, me, navigate }: Args) {
       const firstProblem = editableFields(form).find((f) => problems[f.key]);
       if (firstProblem) {
         setNotice({ kind: 'error', text: strings.requirement.checkFields });
-        document.getElementById(`field-${firstProblem.key}`)?.focus();
+        // A group of chips cannot take the focus itself, so its first chip does.
+        const at = document.getElementById(`field-${firstProblem.key}`);
+        (at?.getAttribute('role') === 'group' ? at.querySelector('button') : at)?.focus();
         return;
       }
       setBusy(true);

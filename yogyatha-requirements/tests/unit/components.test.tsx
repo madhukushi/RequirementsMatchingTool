@@ -108,7 +108,7 @@ describe('Table', () => {
         onRowClick={onRowClick}
       />,
     );
-    expect(screen.getByRole('row', { name: /Ravi/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('row', { name: /Ravi/ })).toHaveAttribute('aria-current', 'true');
     fireEvent.click(screen.getByRole('row', { name: /Asha/ }));
     expect(onRowClick).toHaveBeenCalledWith({ id: '1', n: 'Asha' });
   });

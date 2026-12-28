@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isProvisionalNumber } from '../../../shared/recordNumber';
 import type { Party, WaitingOn } from '../../../shared/types';
 import { Button } from '../../components/Button';
@@ -42,6 +42,19 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
     pending: f.pendingPhotos,
     setPending: f.setPendingPhotos,
   });
+
+  // Ctrl+S runs Save, as in the kit's rules. It waits while a dialog is open or a save is running.
+  const { saveDraft, busy, phase } = f;
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      if (!e.repeat && !busy && !document.querySelector('dialog[open]')) void saveDraft();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, busy, saveDraft]);
 
   if (f.phase === 'loading') {
     return (
@@ -164,6 +177,10 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
             onBlur={f.blurField}
             autoFocusKey={f.isNew ? 'location' : undefined}
             photos={<PhotosPanel photos={photos} name={title} />}
+            files={{
+              choose: () => window.api.attachments.choose(),
+              open: (fileId) => window.api.attachments.open({ fileId, ...(id ? { requirementId: id } : {}) }),
+            }}
           />
         </section>
 
@@ -194,7 +211,12 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
           {f.notice?.text}
         </span>
         <span className={`${styles.help} text-small`}>{strings.requirement.saveHelp}</span>
-        <Button variant="secondary" disabled={f.busy} onClick={() => void f.saveDraft()}>
+        <Button
+          variant="secondary"
+          disabled={f.busy}
+          aria-keyshortcuts="Control+S"
+          onClick={() => void f.saveDraft()}
+        >
           {strings.requirement.save}
         </Button>
         <Button icon={Check} disabled={f.busy} onClick={() => void f.saveChanges()}>

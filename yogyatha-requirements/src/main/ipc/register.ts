@@ -26,6 +26,7 @@ import type { Services } from '../services';
 import type { SessionService } from '../services/SessionService';
 import type { SyncEngine } from '../storage/SyncEngine';
 import { registerAskHandlers } from './ask';
+import { registerAttachmentHandlers } from './attachments';
 import { registerExcelHandlers } from './excel';
 import { registerIndexHandlers } from './index';
 import { registerPhotoHandlers } from './photos';
@@ -89,6 +90,7 @@ export function registerHandlers({ services, session, engine }: Deps): void {
 
   registerExcelHandlers(services.excel);
   registerPhotoHandlers(services.photos);
+  registerAttachmentHandlers(services.attachments);
   registerIndexHandlers(services.index);
   registerAskHandlers(services.ask);
 

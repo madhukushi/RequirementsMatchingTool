@@ -1,5 +1,6 @@
 import type { AiProvider } from '../ai/AiProvider';
 import type { ImageTools } from '../photos/ImageTools';
+import type { AttachmentStore } from '../attachments/AttachmentStore';
 import type { PhotoStore } from '../photos/PhotoStore';
 import type { Indexer } from '../files/Indexer';
 import type { IndexStore } from '../files/IndexStore';
@@ -24,6 +25,8 @@ export interface ServiceContext {
   ai?: AiProvider;
   /** Where photo files live on this PC, how thumbnails are made, and which uploads failed. Tests may leave it out. */
   photos?: { store: PhotoStore; images: ImageTools; failures: Map<string, string> };
+  /** Where the files of File fields (the Brochure) are kept on this PC. Tests may leave it out. */
+  attachments?: AttachmentStore;
 }
 
 export const nowIso = (ctx: ServiceContext): string => ctx.clock().toISOString();

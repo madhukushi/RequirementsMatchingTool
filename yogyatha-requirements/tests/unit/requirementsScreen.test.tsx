@@ -83,11 +83,11 @@ describe('Requirements list (screen 2)', () => {
   it('highlights the selected row', async () => {
     await openList();
     const row = rowFor('Karthik Raman');
-    expect(row).toHaveAttribute('aria-selected', 'false');
+    expect(row).not.toHaveAttribute('aria-current');
     fireEvent.click(row);
-    expect(rowFor('Karthik Raman')).toHaveAttribute('aria-selected', 'true');
+    expect(rowFor('Karthik Raman')).toHaveAttribute('aria-current', 'true');
     fireEvent.click(rowFor('Marudham Homes'));
-    expect(rowFor('Karthik Raman')).toHaveAttribute('aria-selected', 'false');
+    expect(rowFor('Karthik Raman')).not.toHaveAttribute('aria-current');
   });
 
   it('opens the record from View and Edit', async () => {

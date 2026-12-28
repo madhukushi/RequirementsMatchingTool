@@ -8,9 +8,10 @@ import { IndexStore } from './files/IndexStore';
 import type { IndexProgress } from '../shared/files';
 import type { ComputerInfo, SyncStatus } from '../shared/types';
 import { plainImageTools, type ImageTools } from './photos/ImageTools';
+import { AttachmentStore } from './attachments/AttachmentStore';
 import { PhotoStore } from './photos/PhotoStore';
 import { createServices, type Services } from './services';
-import { photoSyncHooks } from './services/PhotosService';
+import { fileSyncHooks } from './services/syncHooks';
 import type { ServiceContext } from './services/context';
 import { SessionService } from './services/SessionService';
 import { LocalCache } from './storage/LocalCache';
@@ -132,12 +133,12 @@ export async function createBackend(options: Options): Promise<Backend> {
     timer = setTimeout(save, 200);
   };
 
-  const photoFiles = photoSyncHooks({ cache, adapter, store: new PhotoStore(join(dataDir, 'photos')) });
+  const photoStore = new PhotoStore(join(dataDir, 'photos'));
+  const attachments = new AttachmentStore(join(dataDir, 'files'));
+  const shared = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
   const engine = new SyncEngine(cache, adapter, {
     onStatus: onSyncStatus,
-    prepare: photoFiles.prepare,
-    prepareTables: photoFiles.prepareTables,
-    afterDelete: photoFiles.afterDelete,
+    ...shared.engine,
   });
   await engine.syncNow();
   engine.start();
@@ -157,10 +158,11 @@ export async function createBackend(options: Options): Promise<Backend> {
     // The address can be changed for tests. The provider refuses any that is not this computer.
     ai: new OllamaProvider(process.env['YOGYATHA_AI_URL']),
     photos: {
-      store: new PhotoStore(join(dataDir, 'photos')),
+      store: photoStore,
       images: options.images ?? plainImageTools,
-      failures: photoFiles.failures,
+      failures: shared.failures,
     },
+    attachments,
   };
 
   const services = createServices(ctx);
@@ -214,11 +216,10 @@ async function createGoogleBackend(
   });
   // Each shared Sheet keeps its own photo folder on this PC, next to its own local database.
   const photoStore = new PhotoStore(join(dataDir, `photos-${dbName.replace(/\.db$/, '')}`));
-  const photoFiles = photoSyncHooks({ cache, adapter, store: photoStore });
+  const attachments = new AttachmentStore(join(dataDir, `files-${dbName.replace(/\.db$/, '')}`));
+  const shared = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
   const engine = new SyncEngine(cache, adapter, {
-    prepare: photoFiles.prepare,
-    prepareTables: photoFiles.prepareTables,
-    afterDelete: photoFiles.afterDelete,
+    ...shared.engine,
     onStatus: (status) => {
       onSyncStatus(status);
       // Tell the shared database this computer is alive. A failure here must never disturb the person.
@@ -258,7 +259,8 @@ async function createGoogleBackend(
     indexStore: indexing.store,
     // The address can be changed for tests. The provider refuses any that is not this computer.
     ai: new OllamaProvider(process.env['YOGYATHA_AI_URL']),
-    photos: { store: photoStore, images: images ?? plainImageTools, failures: photoFiles.failures },
+    photos: { store: photoStore, images: images ?? plainImageTools, failures: shared.failures },
+    attachments,
   };
   const services = createServices(ctx);
   return {

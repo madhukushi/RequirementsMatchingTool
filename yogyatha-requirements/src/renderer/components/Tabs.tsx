@@ -6,9 +6,13 @@ interface TabsProps {
   value: string;
   onChange: (id: string) => void;
   label: string;
+  /** The id of the area the tabs switch. That area takes role="tabpanel" and is named by `tabId`. */
+  panelId?: string;
 }
 
-export function Tabs({ tabs, value, onChange, label }: TabsProps) {
+export const tabId = (panelId: string, tab: string) => `${panelId}-tab-${tab}`;
+
+export function Tabs({ tabs, value, onChange, label, panelId }: TabsProps) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   function onKeyDown(e: KeyboardEvent, index: number) {
@@ -34,6 +38,8 @@ export function Tabs({ tabs, value, onChange, label }: TabsProps) {
             }}
             type="button"
             role="tab"
+            id={panelId ? tabId(panelId, tab.id) : undefined}
+            aria-controls={panelId && selected ? panelId : undefined}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             className={`${styles.tab} ${selected ? styles.selected : ''}`}

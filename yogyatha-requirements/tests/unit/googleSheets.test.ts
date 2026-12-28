@@ -208,6 +208,14 @@ describe('GoogleSheetsAdapter', () => {
     await expect(adapter.list('requirements')).rejects.toBeInstanceOf(AuthExpiredError);
   });
 
+  it('sends a file larger than 5 MB in the way Google asks for', async () => {
+    const { adapter, fake } = await makeGoogleRig();
+    const big = Buffer.alloc(6 * 1024 * 1024, 7);
+    const { fileId } = await adapter.putFile('Files/YR-0148/Plan.pdf', big, 'application/pdf');
+    expect(fake.files.get(fileId)).toMatchObject({ name: 'Plan.pdf', mime: 'application/pdf' });
+    expect((await adapter.getFile(fileId)).equals(big)).toBe(true);
+  });
+
   it('keeps files in folders under the shared Yogyatha folder', async () => {
     const { adapter, fake, folderId } = await makeGoogleRig();
     const { fileId } = await adapter.putFile(

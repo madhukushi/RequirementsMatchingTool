@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { strings } from '../strings';
 import styles from './PageHeader.module.css';
 
 interface PageHeaderProps {
@@ -12,6 +13,11 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, subtitle, badges, actions, footer }: PageHeaderProps) {
+  // The name Windows shows on the taskbar, and what a screen reader says when the page changes.
+  useEffect(() => {
+    document.title = strings.windowTitle(title);
+  }, [title]);
+
   return (
     <div className={styles.header}>
       <div className={styles.row}>

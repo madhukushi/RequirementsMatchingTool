@@ -14,6 +14,10 @@
   overflow: auto;
   background: var(--color-canvas);
 }
+/* It takes the focus only when a screen changes, to give Tab a place to start from. It is not a control. */
+.main:focus {
+  outline: none;
+}
 .demo {
   flex: none;
   margin: 0;

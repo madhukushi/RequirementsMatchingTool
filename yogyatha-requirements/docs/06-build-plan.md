@@ -122,6 +122,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Done when**: all end-to-end tests pass on a clean Windows machine and the installer works.
 
+**Status:** in progress, not approved. What is done and what is next is in the app's `memory.md`.
+
 ## Always
 
 - Match the Figma design. State any difference you had to make and why.

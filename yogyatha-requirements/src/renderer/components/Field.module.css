@@ -25,6 +25,11 @@
   border-color: var(--color-danger);
   box-shadow: 0 0 0 1px var(--color-danger);
 }
+/* A field with an error stays red while it is typed in, so the focus is a second line around it. */
+.error:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
 .input {
   flex: 1 1 0;
   min-width: 0;

@@ -363,7 +363,8 @@ export class AskService {
 
   private areaNames(properties: readonly StoredProperty[]): string[] {
     const names = this.lists.options('areas').flatMap((o) => [head(o.label), ...o.aliases]);
-    return [...names, ...properties.map((p) => head(p.locationText))];
+    // Thousands of properties share a few hundred areas, and each name is looked for in the question.
+    return [...new Set([...names, ...properties.map((p) => head(p.locationText))])];
   }
 
   private labelOf(): LabelOf {

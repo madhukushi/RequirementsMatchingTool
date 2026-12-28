@@ -9,6 +9,7 @@ export async function startFakeGoogle(): Promise<{
   close: () => Promise<void>;
 }> {
   const fake = new FakeGoogle();
+  let url = '';
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
@@ -25,7 +26,8 @@ export async function startFakeGoogle(): Promise<{
         })
         .then(async (r) => {
           const out: Record<string, string> = {};
-          r.headers.forEach((v, k) => (out[k] = v));
+          // A large file is sent to an address Google hands out, which has to lead back here.
+          r.headers.forEach((v, k) => (out[k] = v.replace('https://fake.google', url)));
           res.writeHead(r.status, out).end(Buffer.from(await r.arrayBuffer()));
         })
         .catch(() => {
@@ -35,6 +37,6 @@ export async function startFakeGoogle(): Promise<{
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return { fake, url, close: () => new Promise((resolve) => server.close(() => resolve())) };
 }

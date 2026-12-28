@@ -13,6 +13,7 @@ import type {
 import type { RequirementDraft, RequirementValuesInput } from './schemas';
 import type { Suggestion } from './matching';
 import type { MatchesView, MatchSummary } from './matches';
+import type { FileValue } from './attachments';
 import type { AddPhotosResult, PhotoImageKind, PhotoSkip, PhotoView } from './photos';
 import type { AttachResult, AttachStagedInput } from '../main/services/PhotosService';
 import type { AddNoteInput, UpdateNoteInput } from '../main/services/CallNotesService';
@@ -279,6 +280,13 @@ export interface Api {
     search(input: { query: string; limit?: number }): R<SearchHit[]>;
     /** Calls back while files are being read. Returns a function that stops listening. */
     onProgress(callback: (progress: IndexProgress) => void): () => void;
+  };
+
+  attachments: {
+    /** Opens the picker and keeps a copy of the chosen file on this PC. null means nothing was chosen. */
+    choose(): R<FileValue | null>;
+    /** Opens a file of the record in its own program. The window names the file by its id, never by a path. */
+    open(input: { fileId: string; requirementId?: string }): R<null>;
   };
 
   ask: {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Party } from '../../../shared/types';
 import { Button } from '../../components/Button';
-import { Tabs } from '../../components/Tabs';
+import { Tabs, tabId } from '../../components/Tabs';
 import { Check, Clock, Eye } from '../../components/icons';
 import { PageHeader } from '../../shell/PageHeader';
 import { strings } from '../../strings';
@@ -17,6 +17,7 @@ const tabs = [
   { id: 'fields', label: t.tabFields },
   { id: 'lists', label: t.tabLists },
 ] as const;
+const panelId = 'form-settings-panel';
 
 /** Screens 11, 12 and 13: what each form asks for, and the lists behind the dropdowns. Admin only. */
 export function FormSettingsScreen() {
@@ -61,11 +62,12 @@ export function FormSettingsScreen() {
             value={tab}
             onChange={(id) => setTab(id as 'fields' | 'lists')}
             label={t.tabsLabel}
+            panelId={panelId}
           />
         }
       />
 
-      <div className={styles.content}>
+      <div id={panelId} role="tabpanel" aria-labelledby={tabId(panelId, tab)} className={styles.content}>
         {notice && (
           <p
             role={notice.kind === 'error' ? 'alert' : 'status'}
@@ -76,9 +78,10 @@ export function FormSettingsScreen() {
         )}
         {phase === 'loading' && <p className={styles.message}>{t.loading}</p>}
         {phase === 'error' && (
-          <p role="alert" className={styles.message}>
-            {t.loadFailed}
-          </p>
+          <div role="alert" className={styles.message}>
+            <p>{t.loadFailed}</p>
+            <Button onClick={admin.retry}>{strings.app.tryAgain}</Button>
+          </div>
         )}
         {phase === 'ready' && tab === 'fields' && (
           <FormFieldsTab admin={admin} party={party} onParty={setParty} />

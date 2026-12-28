@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plainImageTools } from '../photos/ImageTools';
 import { PhotoStore } from '../photos/PhotoStore';
+import { AttachmentStore } from '../attachments/AttachmentStore';
 import { AskService } from './AskService';
+import { AttachmentsService } from './AttachmentsService';
 import { CallNotesService } from './CallNotesService';
 import type { ServiceContext } from './context';
 import { ExcelService } from './ExcelService';
@@ -25,6 +27,7 @@ export interface Services {
   excel: ExcelService;
   files: FilesService;
   photos: PhotosService;
+  attachments: AttachmentsService;
   matches: MatchService;
   index: IndexService;
   ask: AskService;
@@ -40,9 +43,14 @@ export function createServices(ctx: ServiceContext): Services {
     failures: new Map<string, string>(),
   };
   const photos = new PhotosService(ctx, files.store, files.images, files.failures);
+  const attachments = new AttachmentsService(
+    ctx,
+    ctx.attachments ?? new AttachmentStore(mkdtempSync(join(tmpdir(), 'yogyatha-files-'))),
+  );
   const callNotes = new CallNotesService(ctx);
   try {
     photos.sweep();
+    attachments.sweep();
   } catch {
     // Cleaning up is never worth stopping the app for.
   }
@@ -56,6 +64,7 @@ export function createServices(ctx: ServiceContext): Services {
     excel: new ExcelService(ctx, requirements, lists),
     files: new FilesService(ctx),
     photos,
+    attachments,
     matches,
     index: new IndexService(ctx),
     ask: new AskService(ctx, lists, matches),

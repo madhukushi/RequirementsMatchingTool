@@ -73,7 +73,7 @@ export function Table<T>({
       <tr
         key={key}
         aria-rowindex={virtual ? start + i + 2 : undefined}
-        aria-selected={onRowClick ? selected : undefined}
+        aria-current={selected ? 'true' : undefined}
         className={selected ? styles.selected : ''}
         tabIndex={onRowClick ? 0 : undefined}
         onClick={onRowClick ? () => onRowClick(row) : undefined}

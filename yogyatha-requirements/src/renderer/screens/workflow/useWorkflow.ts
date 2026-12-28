@@ -103,7 +103,11 @@ export function useWorkflow() {
   // shows, after the others, while a visible record is in it.
   const columns = useMemo<Column[]>(() => {
     const byStage = new Map<string, Requirement[]>();
-    for (const r of visible) byStage.set(r.stage, [...(byStage.get(r.stage) ?? []), r]);
+    for (const r of visible) {
+      const cards = byStage.get(r.stage);
+      if (cards) cards.push(r);
+      else byStage.set(r.stage, [r]);
+    }
     const active = stages.filter((s) => s.status === 'active');
     const known = new Set(stages.map((s) => s.value));
     const retired = stages.filter((s) => s.status !== 'active' && byStage.has(s.value));

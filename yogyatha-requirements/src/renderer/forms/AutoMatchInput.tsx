@@ -6,6 +6,8 @@ import { strings } from '../strings';
 import styles from './AutoMatchInput.module.css';
 
 interface AutoMatchInputProps {
+  /** The form row's label points at this id. */
+  id?: string;
   listKey: string;
   value: string;
   onChange: (text: string) => void;
@@ -43,6 +45,7 @@ const keepNote = (listKey: string) =>
  * Typing something that is not saved is allowed when the list says so. The text is kept as typed.
  */
 export function AutoMatchInput({
+  id: fieldId,
   listKey,
   value,
   onChange,
@@ -124,6 +127,7 @@ export function AutoMatchInput({
   return (
     <div className={styles.wrap}>
       <Field
+        {...(fieldId ? { id: fieldId } : {})}
         label={label}
         value={value}
         icon={icons.field}
@@ -133,7 +137,7 @@ export function AutoMatchInput({
         autoComplete="off"
         role="combobox"
         aria-expanded={listOpen}
-        aria-controls={listId}
+        aria-controls={listOpen ? listId : undefined}
         aria-autocomplete="list"
         aria-activedescendant={listOpen && rowCount ? `${id}-opt-${active}` : undefined}
         onChange={(e) => {

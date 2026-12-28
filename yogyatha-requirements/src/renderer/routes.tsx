@@ -5,9 +5,6 @@ import { strings } from './strings';
 export interface RouteDef {
   path: string;
   title: string;
-  subtitle: string;
-  /** Phase in docs/06 where the real screen is built. */
-  phase: number;
   icon?: LucideIcon;
   /** Text in the left navigation (differs from the page title for Requirements). */
   navLabel?: string;
@@ -17,7 +14,6 @@ export interface RouteDef {
 }
 
 const p = strings.pages;
-const ph = strings.placeholder;
 
 export const askPath = '/ask-ai';
 
@@ -25,8 +21,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: '/requirements',
     title: p.requirements.title,
-    subtitle: ph(p.requirements.phase),
-    phase: 4,
     icon: FileText,
     navLabel: strings.nav.requirements,
     nav: true,
@@ -34,8 +28,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: '/workflow',
     title: p.workflow.title,
-    subtitle: ph(p.workflow.phase),
-    phase: 7,
     icon: Kanban,
     navLabel: strings.nav.workflow,
     nav: true,
@@ -43,8 +35,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: '/matches',
     title: p.matches.title,
-    subtitle: ph(p.matches.phase),
-    phase: 8,
     icon: GitCompare,
     navLabel: strings.nav.matches,
     nav: true,
@@ -52,8 +42,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: askPath,
     title: p.askAi.title,
-    subtitle: ph(p.askAi.phase),
-    phase: 9,
     icon: Sparkles,
     navLabel: strings.nav.askAi,
     nav: true,
@@ -61,8 +49,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: '/files-sync',
     title: p.filesSync.title,
-    subtitle: ph(p.filesSync.phase),
-    phase: 10,
     icon: FolderOpen,
     navLabel: strings.nav.filesSync,
     nav: true,
@@ -70,8 +56,6 @@ export const routes: readonly RouteDef[] = [
   {
     path: '/admin/form-settings',
     title: p.formSettings.title,
-    subtitle: ph(p.formSettings.phase),
-    phase: 5,
     icon: SlidersHorizontal,
     navLabel: strings.nav.formSettings,
     nav: true,

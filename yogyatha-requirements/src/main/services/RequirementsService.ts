@@ -9,6 +9,7 @@ import {
   type RequirementValues,
   type RequirementValuesInput,
 } from '../../shared/schemas';
+import { filesIn } from '../../shared/attachments';
 import { normaliseText } from '../../shared/matching';
 import type { Party, Requirement } from '../../shared/types';
 import { waitingOnForStage } from '../../shared/waitingOn';
@@ -611,6 +612,10 @@ export class RequirementsService {
           if (photo.thumbDriveFileId) await this.ctx.adapter.deleteFile(photo.thumbDriveFileId);
           await this.ctx.adapter.purge('photos', photo.id);
           this.ctx.cache.removeRecord('photos', photo.id);
+        }
+        for (const [, file] of filesIn(req.data)) {
+          if (file.driveFileId) await this.ctx.adapter.deleteFile(file.driveFileId);
+          if (file.id) this.ctx.attachments?.remove(file.id);
         }
         for (const note of notes) {
           await this.ctx.adapter.purge('callNotes', note.id);

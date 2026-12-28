@@ -111,7 +111,7 @@ export function photoSyncHooks({ cache, adapter, store }: SyncHooksInput) {
     }
   }
 
-  return { prepare, afterDelete, failures, prepareTables: ['photos'] as const };
+  return { prepare, afterDelete, failures };
 }
 export type PhotoSyncHooks = ReturnType<typeof photoSyncHooks>;
 

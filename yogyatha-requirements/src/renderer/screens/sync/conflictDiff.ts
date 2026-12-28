@@ -1,3 +1,4 @@
+import { isFileValue } from '../../../shared/attachments';
 import { formatPrice, isPriceValue } from '../../../shared/price';
 import { strings } from '../../strings';
 
@@ -29,7 +30,12 @@ const humanize = (key: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** The same file on both sides, even when only one of them knows yet where it is in the shared folder. */
+const sameFile = (a: unknown, b: unknown): boolean =>
+  isFileValue(a) && isFileValue(b) && a.id !== undefined && a.id === b.id;
+
+const same = (a: unknown, b: unknown): boolean =>
+  sameFile(a, b) || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const isPlain = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -96,5 +102,6 @@ export function showValue(value: unknown, labels?: ReadonlyMap<string, string>):
   if (typeof value === 'boolean') return value ? strings.list.yes : 'No';
   if (typeof value === 'number') return String(value);
   if (isPriceValue(value)) return formatPrice(value);
+  if (isFileValue(value)) return value.name;
   return JSON.stringify(value);
 }

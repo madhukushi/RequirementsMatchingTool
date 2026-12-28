@@ -123,6 +123,11 @@ export const channels = {
     /** Main to renderer: pushed while files are being read. */
     progressChanged: 'index:progressChanged',
   },
+  attachments: {
+    /** Opens the picker for the file of a File field. */
+    choose: 'attachments:choose',
+    open: 'attachments:open',
+  },
   ask: {
     suggestions: 'ask:suggestions',
     find: 'ask:find',

@@ -176,9 +176,12 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
       />
       <div className={styles.content}>
         {error && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
+          <div role="alert" className={styles.error}>
+            <p>{error}</p>
+            <Button variant="secondary" onClick={() => void load()}>
+              {strings.app.tryAgain}
+            </Button>
+          </div>
         )}
         {!data && !error && <p role="status">{strings.app.loading}</p>}
         {data && (

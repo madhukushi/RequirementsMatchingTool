@@ -127,7 +127,7 @@ export class FakeGoogle {
       return json({ error: { message: 'Quota exceeded' } }, 429);
     }
     if (input.startsWith(fakeEndpoints.sheets)) return this.sheets(url, method, init);
-    if (input.startsWith(fakeEndpoints.upload)) return this.upload(init);
+    if (input.startsWith(fakeEndpoints.upload)) return this.upload(url, method, init);
     if (input.startsWith(fakeEndpoints.drive)) return this.drive(url, method, init);
     return json({ error: { message: 'Not found' } }, 404);
   };
@@ -347,9 +347,31 @@ export class FakeGoogle {
     return id;
   }
 
-  private upload(init: RequestInit): Response {
+  /** Resumable uploads that have been started: the file's name waits here until its bytes arrive. */
+  private started = new Map<string, { name: string; parents: string[]; mime: string }>();
+
+  private upload(url: URL, method: string, init: RequestInit): Response {
     this.count.drive += 1;
+    if (url.searchParams.get('uploadType') === 'resumable') {
+      if (method === 'POST') {
+        const meta = JSON.parse(String(init.body)) as { name: string; parents: string[] };
+        const key = this.id('upload-');
+        this.started.set(key, {
+          ...meta,
+          mime: new Headers(init.headers).get('x-upload-content-type') ?? 'application/octet-stream',
+        });
+        const location = `${fakeEndpoints.upload}/files?uploadType=resumable&upload_id=${key}`;
+        return new Response(null, { status: 200, headers: { location } });
+      }
+      const meta = this.started.get(url.searchParams.get('upload_id') ?? '');
+      if (!meta) return json({ error: { message: 'Upload not found' } }, 404);
+      const id = this.id('file-');
+      this.files.set(id, { id, ...meta, data: Buffer.from(init.body as Uint8Array) });
+      return json({ id });
+    }
     const raw = Buffer.from(init.body as Uint8Array);
+    // Google documents this kind of upload for files up to 5 MB.
+    if (raw.length > 5 * 1024 * 1024 + 2000) return json({ error: { message: 'Request too large' } }, 413);
     const text = raw.toString('latin1');
     const boundary = /--(yogyatha-[a-z0-9]+)/.exec(text)?.[1] ?? '';
     const parts = text.split(`--${boundary}`).slice(1, -1);

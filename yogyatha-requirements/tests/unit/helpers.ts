@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { ulid } from 'ulid';
 import { plainImageTools } from '../../src/main/photos/ImageTools';
 import { PhotoStore } from '../../src/main/photos/PhotoStore';
-import { photoSyncHooks } from '../../src/main/services/PhotosService';
+import { AttachmentStore } from '../../src/main/attachments/AttachmentStore';
+import { fileSyncHooks } from '../../src/main/services/syncHooks';
 import type { Requirement } from '../../src/shared/types';
 import { buildSampleProperties } from '../../src/shared/sampleData';
 import { LocalCache } from '../../src/main/storage/LocalCache';
@@ -68,12 +69,11 @@ export async function makeBackendRig(startUser = 'u-priya') {
   await seedDemo(adapter);
   const cache = LocalCache.open(':memory:');
   const photoStore = new PhotoStore(mkdtempSync(join(tmpdir(), 'yogyatha-photos-test-')));
-  const photoFiles = photoSyncHooks({ cache, adapter, store: photoStore });
+  const attachments = new AttachmentStore(mkdtempSync(join(tmpdir(), 'yogyatha-files-test-')));
+  const shared = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
   const engine = new SyncEngine(cache, adapter, {
     now: clock,
-    prepare: photoFiles.prepare,
-    prepareTables: photoFiles.prepareTables,
-    afterDelete: photoFiles.afterDelete,
+    ...shared.engine,
   });
   await engine.syncNow();
   const session = new SessionService(cache, startUser, true);
@@ -86,7 +86,8 @@ export async function makeBackendRig(startUser = 'u-priya') {
     clock,
     newId: () => ulid(t + ++counter),
     computerId: 'test-pc',
-    photos: { store: photoStore, images: plainImageTools, failures: photoFiles.failures },
+    photos: { store: photoStore, images: plainImageTools, failures: shared.failures },
+    attachments,
   };
   // An in-memory search index. The folder watcher is off, so a test reads folders only when it asks.
   const indexStore = IndexStore.open(':memory:');
@@ -105,6 +106,7 @@ export async function makeBackendRig(startUser = 'u-priya') {
     indexer,
     ctx,
     photoStore,
+    attachmentStore: attachments,
     cache,
     engine,
     adapter,

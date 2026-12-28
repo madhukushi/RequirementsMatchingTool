@@ -1,14 +1,9 @@
 import type { RequirementDraft, RequirementValuesInput } from '../../shared/schemas';
+import { isFileValue, type FileValue } from '../../shared/attachments';
 import { formatPrice, isPriceValue, parsePrice, priceHelp } from '../../shared/price';
 import type { FieldDefinition, FormDefinition, Party, WaitingOn } from '../../shared/types';
 import { formatMobile, isValidMapLink, mobileError, normaliseMobile } from '../../shared/validation';
 import { strings } from '../strings';
-
-/** A file shown in a File field (the Brochure). The real file lives in the shared Drive folder. */
-export interface FileValue {
-  name: string;
-  type: string;
-}
 
 /** What the screen keeps for each field while the form is open. Text, numbers and prices are kept as typed. */
 export type FieldValue = string | string[] | boolean | FileValue | undefined;
@@ -28,12 +23,6 @@ function rawFor(f: FieldDefinition, values: RequirementDraft): unknown {
   if (f.storeIn === 'data') return values.data?.[f.key];
   return undefined;
 }
-
-const isFile = (v: unknown): v is FileValue =>
-  typeof v === 'object' &&
-  v !== null &&
-  typeof (v as FileValue).name === 'string' &&
-  typeof (v as FileValue).type === 'string';
 
 /** Turns saved values (a record or a draft) into what the form shows. */
 export function stateFromValues(form: FormDefinition, values: RequirementDraft): FormState {
@@ -58,7 +47,7 @@ export function stateFromValues(form: FormDefinition, values: RequirementDraft):
         state[f.key] = raw === true;
         break;
       case 'file':
-        state[f.key] = isFile(raw) ? raw : undefined;
+        state[f.key] = isFileValue(raw) ? raw : undefined;
         break;
       default:
         state[f.key] = typeof raw === 'string' ? raw : '';
@@ -148,7 +137,7 @@ function convert(f: FieldDefinition, value: FieldValue): unknown {
     case 'yesNo':
       return value === true ? true : undefined;
     case 'file':
-      return isFile(value) ? value : undefined;
+      return isFileValue(value) ? value : undefined;
     default:
       return typeof value === 'string' ? value.trim() : undefined;
   }

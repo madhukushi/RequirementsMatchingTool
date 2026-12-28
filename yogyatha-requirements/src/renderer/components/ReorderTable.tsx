@@ -149,7 +149,7 @@ function Row({ id, locked, selected, onClick, handleLabel, onArrow, children }: 
     .join(' ');
 
   return (
-    <tr ref={setRowRef} className={classes} aria-selected={onClick ? selected : undefined} onClick={onClick}>
+    <tr ref={setRowRef} className={classes} aria-current={selected ? 'true' : undefined} onClick={onClick}>
       <td className={styles.handleCell}>
         {locked ? (
           <span className={styles.lock} role="img" aria-label={handleLabel}>
