@@ -37,6 +37,7 @@ import type {
 } from '../main/services/ExcelService';
 import type { ConflictInfo, Resolution } from '../main/storage/SyncEngine';
 import type { SetupStatus, SetupStage } from '../main/google/ConnectionService';
+import type { IndexOverview, IndexProgress, SearchHit } from './files';
 import type { FilesOverview } from '../main/services/FilesService';
 
 /** Every IPC handler returns this shape (docs/04 section 8). */
@@ -264,6 +265,19 @@ export interface Api {
   files: {
     overview(): R<FilesOverview>;
     test(): R<{ ok: boolean; message?: string }>;
+  };
+
+  index: {
+    overview(): R<IndexOverview>;
+    acceptConsent(): R<IndexOverview>;
+    /** null means the person closed the folder picker without choosing. */
+    chooseFolder(): R<IndexOverview | null>;
+    removeFolder(id: string): R<IndexOverview>;
+    setPaused(paused: boolean): R<IndexOverview>;
+    readAgain(): R<IndexOverview>;
+    search(input: { query: string; limit?: number }): R<SearchHit[]>;
+    /** Calls back while files are being read. Returns a function that stops listening. */
+    onProgress(callback: (progress: IndexProgress) => void): () => void;
   };
 
   sync: {

@@ -101,6 +101,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Done when**: screen 5 matches Figma. Asking for land near Sholinganallur on the sample files returns the right rows with sources. Turning the network off shows keyword results with the notice. An offline computer is named in the warning.
 
+**Status:** in two steps. 9a (indexer, Change folders, keyword search, properties from spreadsheets) is approved and complete. 9b (Claude, the Ask AI page, the Ctrl+K bar) is not started. Decisions are in docs/07 section M.
+
 ## Phase 10: Files and sync, Google Sheets
 
 - `GoogleSheetsAdapter` and Drive file storage. OAuth sign-in. Connection test, Sync now, status in the title bar.

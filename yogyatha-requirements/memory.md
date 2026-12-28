@@ -80,7 +80,8 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phases 9 and 11: not started. Phase 8 is approved and committed.
+- Phase 9a (file indexer, Change folders, keyword search): approved and committed. See docs/07 section M.
+- Phase 9b (Claude, Ask AI page, Ctrl+K bar) and Phase 11: not started. Phase 8 is approved and committed.
 - Files (Phase 9), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep

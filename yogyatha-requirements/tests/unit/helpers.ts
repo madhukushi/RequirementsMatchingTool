@@ -1,3 +1,5 @@
+import { Indexer } from '../../src/main/files/Indexer';
+import { IndexStore } from '../../src/main/files/IndexStore';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -86,9 +88,21 @@ export async function makeBackendRig(startUser = 'u-priya') {
     computerId: 'test-pc',
     photos: { store: photoStore, images: plainImageTools, failures: photoFiles.failures },
   };
+  // An in-memory search index. The folder watcher is off, so a test reads folders only when it asks.
+  const indexStore = IndexStore.open(':memory:');
+  const indexer = new Indexer({
+    store: indexStore,
+    computerName: 'test-pc',
+    watch: false,
+    onProperties: (rows) => cache.replaceProperties(rows, clock().toISOString()),
+  });
+  indexer.start();
+  ctx.indexer = indexer;
+  ctx.indexStore = indexStore;
   const services = createServices(ctx);
   return {
     ...services,
+    indexer,
     ctx,
     photoStore,
     cache,

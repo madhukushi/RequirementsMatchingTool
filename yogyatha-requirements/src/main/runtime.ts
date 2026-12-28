@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { channels } from '../shared/channels';
 import type { SyncStatus } from '../shared/types';
+import type { IndexProgress } from '../shared/files';
 import { createBackend, NoAccessError, type Backend } from './backend';
 import { ConnectionService, type SetupStatus } from './google/ConnectionService';
 import { FileConfigStore } from './google/fileStores';
@@ -69,6 +70,11 @@ export class Runtime {
       win.webContents.send(channels.connection.changed, status);
   }
 
+  private broadcastIndex(progress: IndexProgress): void {
+    for (const win of BrowserWindow.getAllWindows())
+      win.webContents.send(channels.index.progressChanged, progress);
+  }
+
   private broadcastSync(status: SyncStatus): void {
     for (const win of BrowserWindow.getAllWindows())
       win.webContents.send(channels.sync.statusChanged, status);
@@ -83,6 +89,7 @@ export class Runtime {
         this.backend = await createBackend({
           dataDir: this.dataDir,
           onSyncStatus: (s) => this.broadcastSync(s),
+          onIndexProgress: (p) => this.broadcastIndex(p),
           images: electronImageTools,
         });
       } else if (status.stage === 'ready') {
@@ -91,6 +98,7 @@ export class Runtime {
           this.backend = await createBackend({
             dataDir: this.dataDir,
             onSyncStatus: (s) => this.broadcastSync(s),
+            onIndexProgress: (p) => this.broadcastIndex(p),
             images: electronImageTools,
             google: {
               adapter: this.connection.adapterFor(config),

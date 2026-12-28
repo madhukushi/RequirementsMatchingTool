@@ -2,6 +2,9 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { ulid } from 'ulid';
+import { Indexer } from './files/Indexer';
+import { IndexStore } from './files/IndexStore';
+import type { IndexProgress } from '../shared/files';
 import type { ComputerInfo, SyncStatus } from '../shared/types';
 import { plainImageTools, type ImageTools } from './photos/ImageTools';
 import { PhotoStore } from './photos/PhotoStore';
@@ -55,6 +58,33 @@ interface Options {
   google?: GoogleMode;
   /** Makes photo thumbnails. The app passes the Electron one. Tests can leave it out. */
   images?: ImageTools;
+  /** Called while files are being read, so the window can show progress. */
+  onIndexProgress?: (progress: IndexProgress) => void;
+  /** Tests turn the folder watcher off. */
+  watchFolders?: boolean;
+}
+
+/**
+ * The file reader for this computer. Its search index is its own file next to the local database. Rows it finds in
+ * spreadsheets become this PC's property list (docs/06 phase 8), once folders have been chosen.
+ */
+async function openIndexing(
+  dataDir: string,
+  fileName: string,
+  cache: LocalCache,
+  computerId: string,
+  options: Options,
+): Promise<{ indexer: Indexer; store: IndexStore }> {
+  const store = IndexStore.open(join(dataDir, fileName));
+  const indexer = new Indexer({
+    store,
+    computerName: computerId,
+    watch: options.watchFolders ?? true,
+    onProgress: options.onIndexProgress,
+    onProperties: (rows) => cache.replaceProperties(rows, new Date().toISOString()),
+  });
+  indexer.start();
+  return { indexer, store };
 }
 
 /**
@@ -111,6 +141,7 @@ export async function createBackend(options: Options): Promise<Backend> {
   await engine.syncNow();
   engine.start();
 
+  const indexing = await openIndexing(dataDir, 'index.db', cache, computerName(), options);
   const session = new SessionService(cache, demoUserId, true);
   const ctx: ServiceContext = {
     cache,
@@ -120,6 +151,8 @@ export async function createBackend(options: Options): Promise<Backend> {
     clock: () => new Date(),
     newId: () => ulid(),
     computerId: computerName(),
+    indexer: indexing.indexer,
+    indexStore: indexing.store,
     photos: {
       store: new PhotoStore(join(dataDir, 'photos')),
       images: options.images ?? plainImageTools,
@@ -133,6 +166,8 @@ export async function createBackend(options: Options): Promise<Backend> {
     engine,
     ctx,
     async close() {
+      await indexing.indexer.close();
+      indexing.store.close();
       await engine.shutdown();
       await backup; // never close the database under a copy that is still being written
       if (timer) {
@@ -155,12 +190,14 @@ const userForEmail = (cache: LocalCache, email: string) =>
  * The role comes from the Users tab by email (docs/07 decision 2). A person who is not on it gets no access.
  */
 async function createGoogleBackend(
-  { dataDir, onSyncStatus, images }: Options,
+  options: Options,
   { adapter, email, dbName, appVersion }: GoogleMode,
 ): Promise<Backend> {
+  const { dataDir, onSyncStatus, images } = options;
   const cache = LocalCache.open(join(dataDir, dbName));
   const backup = backupDaily(cache, dataDir, localDay(new Date()));
   const computerId = computerName();
+  const indexing = await openIndexing(dataDir, `index-${dbName}`, cache, computerId, options);
 
   const info = (): ComputerInfo => ({
     id: computerId,
@@ -168,10 +205,7 @@ async function createGoogleBackend(
     userEmail: email,
     lastSeen: new Date().toISOString(),
     appVersion,
-    // Folders and file counts come with file search (phase 9).
-    folders: [],
-    fileTypes: [],
-    fileCount: 0,
+    ...indexing.indexer.summary(),
   });
   // Each shared Sheet keeps its own photo folder on this PC, next to its own local database.
   const photoStore = new PhotoStore(join(dataDir, `photos-${dbName.replace(/\.db$/, '')}`));
@@ -191,6 +225,8 @@ async function createGoogleBackend(
 
   const user = userForEmail(cache, email);
   if (!user) {
+    await indexing.indexer.close();
+    indexing.store.close();
     await engine.shutdown();
     await backup;
     cache.close();
@@ -213,6 +249,8 @@ async function createGoogleBackend(
     clock: () => new Date(),
     newId: () => ulid(),
     computerId,
+    indexer: indexing.indexer,
+    indexStore: indexing.store,
     photos: { store: photoStore, images: images ?? plainImageTools, failures: photoFiles.failures },
   };
   return {
@@ -221,6 +259,8 @@ async function createGoogleBackend(
     engine,
     ctx,
     async close() {
+      await indexing.indexer.close();
+      indexing.store.close();
       await engine.shutdown();
       await backup;
       cache.close();

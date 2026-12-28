@@ -140,3 +140,17 @@ Answers from the owner to the product review in `improvements.md`.
 - **Open file:** the screen names the property, and the main process reads the path from the saved row. A file on another computer says "This file is on <computer>, not on this computer." and does not open. The "copy path" button in docs/05 section 3 is not built (version 1 searches one PC).
 - **Wording and layout without Figma:** the page opened from the menu (a search list to choose a requirement), the Wrong match, Undo and Show again buttons, the Plan site visit confirmation, the empty states, the error lines and the seller or builder cards. The needs panel says "What they need" (the design says "he", and the app does not guess pronouns). The footer says matches come from the property files on this computer, because no AI reads them yet.
 - **Not built:** property pictures on the cards (a grey tile stands in), the AI step that reads brochures without rows, full-text search of chunks for must-haves, and the real "Matches" cache in the shared Sheet.
+
+### M. Phase 9a decisions (File indexer, 2026-12-28)
+
+- **One computer only (decision 4):** the search index is a separate file on this PC (`index.db`, or one per shared Sheet). It is never uploaded. The consent message says "on this computer only" instead of the sharing text in docs/05 section 6.
+- **Libraries:** `pdfjs-dist`, `mammoth`, `jszip` and `chokidar`, approved by the owner.
+- **Where it runs:** in the main process, one file at a time with a pause between files, not in a worker thread as docs/05 says. A very large file can hold up the app while it is read.
+- **Who chooses folders:** an admin, for the computer they are using. "Change folders" shows only on that row. The folder comes from the Windows folder dialog.
+- **What other computers see:** the last two parts of each folder, the file types and the count, as in the design. The full path stays on this PC.
+- **Contacts:** phone numbers and email addresses are removed before text is saved to the index.
+- **Search:** text with every word first, then text with some of them. Small words such as "near" are ignored. File names are searched.
+- **Properties:** once a folder is chosen, rows found in spreadsheets replace the sample rows used by Matches. A price below 1,00,000 with no lakh or crore in its heading is left empty, not guessed.
+- **A folder that cannot be opened** (an unplugged drive) keeps what was read from it. Removing a folder removes its files from the index at once.
+- **Not read:** scanned PDFs with no text, damaged or locked files, and files over 50 MB. The folder window counts them.
+- **No Figma design:** the folder window and its consent message.

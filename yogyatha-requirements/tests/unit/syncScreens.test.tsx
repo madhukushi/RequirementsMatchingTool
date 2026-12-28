@@ -56,13 +56,6 @@ describe('Files and sync (screen 6)', () => {
     ).toBeInTheDocument();
   });
 
-  it('Change folders waits for file search and says so', async () => {
-    await open();
-    const buttons = await screen.findAllByRole('button', { name: 'Change folders' });
-    for (const b of buttons) expect(b).toBeDisabled();
-    expect(screen.getByText('Choosing folders arrives with file search.')).toBeInTheDocument();
-  });
-
   it('Add a computer shows the steps, and says where the link will be', async () => {
     await open();
     fireEvent.click(await screen.findByRole('button', { name: 'Add a computer' }));

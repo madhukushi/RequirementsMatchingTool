@@ -1,0 +1,52 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.body p {
+  margin: 0;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+}
+.path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.count {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+}
+.progress {
+  margin: 0;
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  gap: 12px;
+}
+.error {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-field);
+}

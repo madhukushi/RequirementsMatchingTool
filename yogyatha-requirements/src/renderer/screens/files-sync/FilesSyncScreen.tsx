@@ -9,6 +9,7 @@ import { Monitor, Plus, RefreshCw } from '../../components/icons';
 import { PageHeader } from '../../shell/PageHeader';
 import { strings } from '../../strings';
 import { AddComputerDialog } from './AddComputerDialog';
+import { FoldersDialog } from './FoldersDialog';
 import styles from './FilesSyncScreen.module.css';
 
 const t = strings.files;
@@ -42,6 +43,7 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
   const [testing, setTesting] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
+  const [choosingFolders, setChoosingFolders] = useState(false);
 
   const load = useCallback(async () => {
     const res = await window.api.files.overview();
@@ -147,11 +149,13 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
       header: t.changeFolders,
       hideHeader: true,
       className: styles.colAction,
-      render: () => (
-        <button type="button" className={styles.linkButton} disabled aria-describedby="folders-later">
-          {t.changeFolders}
-        </button>
-      ),
+      // Only an admin changes folders, and only on the computer they are using.
+      render: (c) =>
+        isAdmin && data && c.id === data.thisComputer ? (
+          <button type="button" className={styles.linkButton} onClick={() => setChoosingFolders(true)}>
+            {t.changeFolders}
+          </button>
+        ) : null,
     },
   ];
 
@@ -269,14 +273,18 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
                 caption={t.computers}
                 empty={t.empty}
               />
-              <p id="folders-later" className="visually-hidden">
-                {t.foldersLater}
-              </p>
             </section>
             <p className={`${styles.total} text-small`}>{t.total(total)}</p>
           </>
         )}
       </div>
+      {isAdmin && (
+        <FoldersDialog
+          open={choosingFolders}
+          onClose={() => setChoosingFolders(false)}
+          onChanged={() => void load()}
+        />
+      )}
       <AddComputerDialog open={adding} sheetUrl={data?.sheetUrl ?? null} onClose={() => setAdding(false)} />
     </>
   );

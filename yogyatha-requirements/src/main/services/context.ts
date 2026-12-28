@@ -1,5 +1,7 @@
 import type { ImageTools } from '../photos/ImageTools';
 import type { PhotoStore } from '../photos/PhotoStore';
+import type { Indexer } from '../files/Indexer';
+import type { IndexStore } from '../files/IndexStore';
 import type { LocalCache } from '../storage/LocalCache';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import type { SyncEngine } from '../storage/SyncEngine';
@@ -15,6 +17,9 @@ export interface ServiceContext {
   newId: () => string;
   computerId: string;
   /** Where photo files live on this PC, how thumbnails are made, and which uploads failed. Tests may leave it out. */
+  /** Reads the chosen folders on this PC and keeps the search index. Tests may leave it out. */
+  indexer?: Indexer;
+  indexStore?: IndexStore;
   photos?: { store: PhotoStore; images: ImageTools; failures: Map<string, string> };
 }
 

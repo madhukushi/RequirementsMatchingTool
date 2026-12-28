@@ -9,6 +9,7 @@ import { ExcelService } from './ExcelService';
 import { FilesService } from './FilesService';
 import { FormsService } from './FormsService';
 import { ListsAdminService } from './ListsAdminService';
+import { IndexService } from './IndexService';
 import { ListsService } from './ListsService';
 import { MatchService } from './MatchService';
 import { PhotosService } from './PhotosService';
@@ -24,6 +25,7 @@ export interface Services {
   files: FilesService;
   photos: PhotosService;
   matches: MatchService;
+  index: IndexService;
 }
 
 export function createServices(ctx: ServiceContext): Services {
@@ -52,5 +54,6 @@ export function createServices(ctx: ServiceContext): Services {
     files: new FilesService(ctx),
     photos,
     matches: new MatchService(ctx, lists, requirements, callNotes),
+    index: new IndexService(ctx),
   };
 }

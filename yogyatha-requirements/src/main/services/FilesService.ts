@@ -28,6 +28,23 @@ export class FilesService {
     } catch {
       offline = true;
     }
+    // This computer's own folders and counts are read from the index, so they are never a heartbeat behind.
+    const indexer = this.ctx.indexer;
+    if (indexer) {
+      const mine = indexer.summary();
+      const at = computers.findIndex((c) => c.id === this.ctx.computerId);
+      const current = computers[at];
+      if (current) computers[at] = { ...current, ...mine };
+      else
+        computers.push({
+          id: this.ctx.computerId,
+          name: this.ctx.computerId,
+          userEmail: user.email,
+          lastSeen: this.ctx.clock().toISOString(),
+          appVersion: '',
+          ...mine,
+        });
+    }
     computers.sort((a, b) => a.name.localeCompare(b.name));
     return {
       kind: this.ctx.adapter.kind,

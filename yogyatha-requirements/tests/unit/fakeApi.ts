@@ -49,7 +49,13 @@ export function installFakeApi(rig: Rig) {
   const opened: string[] = [];
   const whatsApp: string[] = [];
   /** Where the file pickers "save" and "open". Tests set these. */
-  const files: { import?: string; errors?: string; export?: string; photos?: IncomingFile[] | null } = {};
+  const files: {
+    folder?: string;
+    import?: string;
+    errors?: string;
+    export?: string;
+    photos?: IncomingFile[] | null;
+  } = {};
   const api = {
     app: {
       info: () => wrap(() => ({ name: 'test', version: '0', electron: '0', sqlite: '0' })),
@@ -175,6 +181,16 @@ export function installFakeApi(rig: Rig) {
     files: {
       overview: () => wrap(() => rig.files.overview()),
       test: () => wrap(() => rig.files.test()),
+    },
+    index: {
+      overview: () => wrap(() => rig.index.overview()),
+      acceptConsent: () => wrap(() => rig.index.acceptConsent()),
+      chooseFolder: () => wrap(async () => (files.folder ? rig.index.addFolder(files.folder) : null)),
+      removeFolder: (id: string) => wrap(() => rig.index.removeFolder(id)),
+      setPaused: (paused: boolean) => wrap(() => rig.index.setPaused(paused)),
+      readAgain: () => wrap(() => rig.index.readAgain()),
+      search: (input: { query: string; limit?: number }) => wrap(() => rig.index.search(input)),
+      onProgress: () => () => {},
     },
     sync: {
       status: () => wrap(() => rig.engine.status()),

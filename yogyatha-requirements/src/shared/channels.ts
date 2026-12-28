@@ -111,6 +111,18 @@ export const channels = {
     overview: 'files:overview',
     test: 'files:test',
   },
+  index: {
+    overview: 'index:overview',
+    acceptConsent: 'index:acceptConsent',
+    /** Opens the system folder picker in the main process, then adds the folder that was picked. */
+    chooseFolder: 'index:chooseFolder',
+    removeFolder: 'index:removeFolder',
+    setPaused: 'index:setPaused',
+    readAgain: 'index:readAgain',
+    search: 'index:search',
+    /** Main to renderer: pushed while files are being read. */
+    progressChanged: 'index:progressChanged',
+  },
   sync: {
     status: 'sync:status',
     syncNow: 'sync:syncNow',

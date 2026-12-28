@@ -634,7 +634,38 @@ export const strings = {
     thisComputer: '(this computer)',
     noFolders: 'None chosen yet',
     changeFolders: 'Change folders',
-    foldersLater: 'Choosing folders arrives with file search.',
+    /** The folder window. No Figma design, built from the dialog and table pieces. */
+    folders: {
+      title: 'Folders AI can read',
+      consentTitle: 'Before AI reads your files',
+      consent:
+        'AI will read the files in the folders you choose, on this computer only. Phone numbers and email addresses are removed first. Files are never changed, moved or uploaded, and nothing is shared with other computers.',
+      consentAccept: 'I understand, continue',
+      intro:
+        'PDF, Word, Excel, PowerPoint, Markdown and text files in these folders are read, including the folders inside them.',
+      none: 'No folders chosen yet.',
+      add: 'Add folder',
+      remove: (folder: string) => `Remove ${folder}`,
+      fileCount: (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'file' : 'files'}`,
+      pause: 'Pause reading',
+      resume: 'Continue reading',
+      readAgain: 'Read again',
+      scanning: 'Looking for files…',
+      indexing: (done: number, waiting: number) =>
+        `Reading files: ${done.toLocaleString('en-IN')} done, ${waiting.toLocaleString('en-IN')} waiting`,
+      paused: (waiting: number) => `Paused. ${waiting.toLocaleString('en-IN')} waiting.`,
+      idle: (done: number) =>
+        `${done.toLocaleString('en-IN')} ${done === 1 ? 'file' : 'files'} read. Up to date.`,
+      idleNone: 'Choose a folder to start.',
+      needsOcr: (n: number) =>
+        `${n} ${n === 1 ? 'PDF has' : 'PDFs have'} only pictures of pages, so it could not be read.`,
+      unreadable: (n: number) =>
+        `${n} ${n === 1 ? 'file' : 'files'} could not be opened (damaged or locked).`,
+      tooBig: (n: number) =>
+        `${n} ${n === 1 ? 'file is' : 'files are'} over 50 MB and ${n === 1 ? 'was' : 'were'} skipped.`,
+      adminOnly: 'Only an admin can change the folders.',
+      failed: 'That could not be done. Try again.',
+    },
     on: (time: string) => `On, synced ${time}`,
     offSince: (when: string) => `Off since ${when}`,
     yesterday: 'yesterday',

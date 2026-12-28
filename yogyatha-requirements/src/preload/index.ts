@@ -120,6 +120,20 @@ const api: Api = {
     overview: () => call(c.files.overview),
     test: () => call(c.files.test),
   },
+  index: {
+    overview: () => call(c.index.overview),
+    acceptConsent: () => call(c.index.acceptConsent),
+    chooseFolder: () => call(c.index.chooseFolder),
+    removeFolder: (id) => call(c.index.removeFolder, id),
+    setPaused: (paused) => call(c.index.setPaused, paused),
+    readAgain: () => call(c.index.readAgain),
+    search: (input) => call(c.index.search, input),
+    onProgress: (callback) => {
+      const listener = (_event: unknown, progress: Parameters<typeof callback>[0]) => callback(progress);
+      ipcRenderer.on(c.index.progressChanged, listener);
+      return () => ipcRenderer.removeListener(c.index.progressChanged, listener);
+    },
+  },
   sync: {
     status: () => call(c.sync.status),
     syncNow: () => call(c.sync.syncNow),
