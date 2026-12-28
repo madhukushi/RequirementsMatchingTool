@@ -6,13 +6,14 @@ import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { PartyTag } from '../../components/PartyTag';
 import { SelectField } from '../../components/SelectField';
-import { Check, GitCompare, Trash2 } from '../../components/icons';
+import { Check, Trash2 } from '../../components/icons';
 import { FormRenderer } from '../../forms/FormRenderer';
 import { PageHeader } from '../../shell/PageHeader';
 import type { SessionUser } from '../../state/session';
 import { strings } from '../../strings';
 import { DeleteRequirementDialog } from '../requirements/DeleteRequirementDialog';
 import { CallNotesPanel } from './CallNotesPanel';
+import { MatchesStrip } from './MatchesStrip';
 import { PhotosPanel } from './PhotosPanel';
 import { usePhotos } from './usePhotos';
 import { recordPath } from '../../routes';
@@ -176,16 +177,7 @@ export function RequirementScreen({ id, me, navigate }: RequirementScreenProps) 
             onEdit={f.editNote}
             onDelete={f.deleteNote}
           />
-          <div className={styles.matches}>
-            <GitCompare size={20} aria-hidden="true" className={styles.matchesIcon} />
-            <div className={styles.matchesText}>
-              <div className="text-body-strong">{strings.requirement.matchesTitle}</div>
-              <div className="text-small">{strings.requirement.matchesBody}</div>
-            </div>
-            <Button variant="secondary" disabled>
-              {strings.requirement.seeMatches}
-            </Button>
-          </div>
+          <MatchesStrip record={f.record} navigate={navigate} />
         </div>
       </div>
 

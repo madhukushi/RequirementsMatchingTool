@@ -32,6 +32,15 @@ const api: Api = {
     undoImport: (importId) => call(c.requirements.undoImport, importId),
     openWhatsApp: (id) => call(c.requirements.openWhatsApp, id),
   },
+  matches: {
+    view: (requirementId) => call(c.matches.view, requirementId),
+    check: (requirementId) => call(c.matches.check, requirementId),
+    summary: (requirementId) => call(c.matches.summary, requirementId),
+    markWrong: (input) => call(c.matches.markWrong, input),
+    showHidden: (requirementId) => call(c.matches.showHidden, requirementId),
+    planSiteVisit: (input) => call(c.matches.planSiteVisit, input),
+    openFile: (propertyId) => call(c.matches.openFile, propertyId),
+  },
   excel: {
     chooseImport: () => call(c.excel.chooseImport),
     previewImport: (input) => call(c.excel.previewImport, input),

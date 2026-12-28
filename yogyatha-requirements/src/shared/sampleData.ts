@@ -1,5 +1,6 @@
 // Sample content for demo mode and tests. Names, areas and builders come from the Figma design.
 // None of this is real data. Do not ship it in a production build (the main process loads it only in demo mode).
+import type { StoredProperty } from './properties';
 import { buildFormRecords, buildListRecords } from './seedRecords';
 import type { CallNote, ListOptionRecord, Party, Requirement, UserRecord } from './types';
 
@@ -662,4 +663,201 @@ export function buildSampleData(): SampleData {
     requirements,
     callNotes,
   };
+}
+
+// ---- sample properties (Phase 8) ----
+// The twelve rows the matching tests use, and the rows demo mode shows. The Phase 9 indexer fills the real table.
+
+const arun = { computerId: 'sample-arun', computerName: 'Arun K’s PC' };
+const priyaPc = { computerId: 'sample-priya', computerName: 'Priya S’s PC' };
+const sharedDrive = { computerId: 'sample-drive', computerName: 'Shared Drive' };
+
+/**
+ * `ready` is how many months from `now` the property can be moved into. 0 means it is ready now.
+ * Dates move with the clock so the demo never shows a past date as "coming soon".
+ */
+export function buildSampleProperties(now: Date): StoredProperty[] {
+  const ready = (months: number): string =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, 1)).toISOString().slice(0, 10);
+  let n = 0;
+  const row = (r: Omit<StoredProperty, 'id'>): StoredProperty => ({ id: sampleId(7, ++n), ...r });
+
+  return [
+    row({
+      title: 'Marudham Homes, flat 7B',
+      propertyType: 'apartment',
+      locationText: 'Velachery, Chennai',
+      priceMin: 105 * lakh,
+      priceMax: 105 * lakh,
+      sizeSqft: 1420,
+      bedrooms: 3,
+      facing: 'east',
+      floor: 7,
+      features: ['lift', 'covered car park'],
+      readyFrom: ready(2),
+      lat: 12.979,
+      lng: 80.221,
+      source: { fileType: 'XLSX', fileName: 'Available flats Dec.xlsx', locator: 'row 34', ...arun },
+    }),
+    row({
+      title: 'Marudham Homes, flat 4A',
+      propertyType: 'apartment',
+      locationText: 'Velachery, Chennai',
+      priceMin: 98 * lakh,
+      priceMax: 98 * lakh,
+      sizeSqft: 1380,
+      bedrooms: 3,
+      facing: 'north',
+      floor: 4,
+      features: ['lift', 'covered car park'],
+      readyFrom: ready(2),
+      lat: 12.979,
+      lng: 80.221,
+      source: { fileType: 'XLSX', fileName: 'Available flats Dec.xlsx', locator: 'row 31', ...arun },
+    }),
+    row({
+      title: 'Thaennilam Builders, flat 5C',
+      propertyType: 'apartment',
+      locationText: 'Pallikaranai, Chennai',
+      priceMin: 108 * lakh,
+      priceMax: 108 * lakh,
+      sizeSqft: 1350,
+      bedrooms: 3,
+      facing: 'east',
+      floor: 5,
+      features: ['lift', 'covered car park'],
+      readyFrom: ready(6),
+      lat: 12.935,
+      lng: 80.214,
+      source: { fileType: 'PDF', fileName: 'Thaennilam brochure.pdf', locator: 'page 6', ...sharedDrive },
+    }),
+    row({
+      title: 'Sunrise Residency, flat 2C',
+      propertyType: 'apartment',
+      locationText: 'Velachery, Chennai',
+      priceMin: 114 * lakh,
+      priceMax: 114 * lakh,
+      sizeSqft: 1300,
+      bedrooms: 3,
+      facing: 'west',
+      floor: 2,
+      features: ['lift'],
+      readyFrom: ready(8),
+      lat: 12.983,
+      lng: 80.219,
+      source: { fileType: 'XLSX', fileName: 'Available flats Dec.xlsx', locator: 'row 12', ...arun },
+    }),
+    row({
+      title: 'Lakeview Towers, flat 9A',
+      propertyType: 'apartment',
+      locationText: 'Adyar, Chennai',
+      priceMin: 135 * lakh,
+      priceMax: 135 * lakh,
+      sizeSqft: 1050,
+      bedrooms: 2,
+      facing: 'east',
+      floor: 9,
+      features: ['lift', 'gym', 'swimming pool', 'car park'],
+      readyFrom: ready(1),
+      lat: 13.0067,
+      lng: 80.257,
+      source: { fileType: 'XLSX', fileName: 'Resale list.xlsx', locator: 'row 8', ...priyaPc },
+    }),
+    row({
+      title: 'Greenfield Gardens, villa 12',
+      propertyType: 'villa',
+      locationText: 'Injambakkam, Chennai',
+      priceMin: 320 * lakh,
+      priceMax: 320 * lakh,
+      sizeSqft: 2600,
+      bedrooms: 4,
+      facing: 'east',
+      features: ['car park', 'gated community', 'security'],
+      readyFrom: ready(0),
+      lat: 12.92,
+      lng: 80.251,
+      source: { fileType: 'XLSX', fileName: 'Villas.xlsx', locator: 'row 5', ...arun },
+    }),
+    row({
+      title: 'Casa Verde, villa 3',
+      propertyType: 'villa',
+      locationText: 'Thoraipakkam, Chennai',
+      priceMin: 210 * lakh,
+      priceMax: 210 * lakh,
+      sizeSqft: 2100,
+      bedrooms: 3,
+      facing: 'north',
+      features: ['covered car park', 'security', 'power backup'],
+      readyFrom: ready(3),
+      lat: 12.933,
+      lng: 80.23,
+      source: { fileType: 'PDF', fileName: 'Casa Verde brochure.pdf', locator: 'page 2', ...sharedDrive },
+    }),
+    row({
+      title: 'Plot 18, Sholinganallur',
+      propertyType: 'land',
+      locationText: 'Sholinganallur, Chennai',
+      priceMin: 165 * lakh,
+      priceMax: 165 * lakh,
+      sizeSqft: 7200,
+      grounds: 3,
+      facing: 'east',
+      readyFrom: ready(0),
+      source: { fileType: 'XLSX', fileName: 'Land list.xlsx', locator: 'row 22', ...arun },
+    }),
+    row({
+      title: 'Plot 7, Sholinganallur',
+      propertyType: 'land',
+      locationText: 'Sholinganallur, Chennai',
+      priceMin: 110 * lakh,
+      priceMax: 110 * lakh,
+      sizeSqft: 4800,
+      grounds: 2,
+      facing: 'north',
+      readyFrom: ready(0),
+      source: { fileType: 'XLSX', fileName: 'Land list.xlsx', locator: 'row 9', ...arun },
+    }),
+    row({
+      title: 'Plot 31, Medavakkam',
+      propertyType: 'land',
+      locationText: 'Medavakkam, Chennai',
+      priceMin: 190 * lakh,
+      priceMax: 190 * lakh,
+      sizeSqft: 9600,
+      grounds: 4,
+      facing: 'west',
+      readyFrom: ready(0),
+      source: { fileType: 'XLSX', fileName: 'Land list.xlsx', locator: 'row 31', ...arun },
+    }),
+    row({
+      title: 'Elite Heights, flat 3D',
+      propertyType: 'apartment',
+      locationText: 'Tambaram, Chennai',
+      priceMin: 68 * lakh,
+      priceMax: 68 * lakh,
+      sizeSqft: 980,
+      bedrooms: 2,
+      facing: 'south',
+      floor: 3,
+      features: ['lift', 'car park'],
+      readyFrom: ready(4),
+      lat: 12.9249,
+      lng: 80.1,
+      source: { fileType: 'XLSX', fileName: 'Resale list.xlsx', locator: 'row 15', ...priyaPc },
+    }),
+    row({
+      title: 'Orchid Residency, flat 6B',
+      propertyType: 'apartment',
+      locationText: 'Medavakkam, Chennai',
+      priceMin: 88 * lakh,
+      priceMax: 88 * lakh,
+      sizeSqft: 1020,
+      bedrooms: 2,
+      facing: 'east',
+      floor: 6,
+      features: ['lift', 'covered car park', 'power backup'],
+      readyFrom: ready(1),
+      source: { fileType: 'PDF', fileName: 'Orchid brochure.pdf', locator: 'page 3', ...sharedDrive },
+    }),
+  ];
 }

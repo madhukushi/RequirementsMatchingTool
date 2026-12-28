@@ -4,6 +4,8 @@ import { partySchema, formDefinitionSchema } from '../../shared/schemas';
 import { channels } from '../../shared/channels';
 import { addNoteSchema, updateNoteSchema } from '../services/CallNotesService';
 import { addFieldSchema } from '../services/FormsService';
+import { ServiceError } from '../services/errors';
+import { markWrongSchema, planVisitSchema } from '../services/MatchService';
 import {
   addOptionSchema,
   allowNewSchema,
@@ -66,6 +68,20 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   handle(c.requirements.openWhatsApp, id, async (x) => {
     // The address is built here from the record, so the window never supplies a link to open.
     await shell.openExternal(r.whatsAppUrl(x));
+    return null;
+  });
+
+  const m = services.matches;
+  handle(c.matches.view, id, (x) => m.view({ requirementId: x }));
+  handle(c.matches.check, id, (x) => m.check({ requirementId: x }));
+  handle(c.matches.summary, id, (x) => m.summary({ requirementId: x }));
+  handle(c.matches.markWrong, markWrongSchema, (x) => m.markWrong(x));
+  handle(c.matches.showHidden, id, (x) => m.showHidden({ requirementId: x }));
+  handle(c.matches.planSiteVisit, planVisitSchema, (x) => m.planSiteVisit(x));
+  handle(c.matches.openFile, id, async (x) => {
+    // The path comes from the saved property row, so the window never supplies a file to open.
+    const error = await shell.openPath(m.fileToOpen({ propertyId: x }));
+    if (error) throw new ServiceError('NOT_FOUND', 'The file could not be opened.');
     return null;
   });
 

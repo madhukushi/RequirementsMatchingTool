@@ -1,7 +1,7 @@
 import { Lock, Plus, Users } from '../components/icons';
 import { Button } from '../components/Button';
 import { NavItem } from '../components/NavItem';
-import { newPath, recordIdFromPath, routes } from '../routes';
+import { matchesIdFromPath, newPath, recordIdFromPath, routes } from '../routes';
 import { strings } from '../strings';
 import type { SessionUser } from '../state/session';
 import styles from './LeftNav.module.css';
@@ -44,7 +44,11 @@ export function LeftNav({ path, user, onNavigate }: LeftNavProps) {
               key={r.path}
               icon={r.icon}
               label={r.navLabel ?? r.title}
-              active={path === r.path || (r.path === '/requirements' && recordIdFromPath(path) !== undefined)}
+              active={
+                path === r.path ||
+                (r.path === '/requirements' && recordIdFromPath(path) !== undefined) ||
+                (r.path === '/matches' && matchesIdFromPath(path) !== undefined)
+              }
               {...link(r.path)}
             />
           ) : null,

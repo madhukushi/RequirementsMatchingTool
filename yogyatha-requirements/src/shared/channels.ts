@@ -31,6 +31,15 @@ export const channels = {
     exportList: 'excel:exportList',
     cancelImport: 'excel:cancelImport',
   },
+  matches: {
+    view: 'matches:view',
+    check: 'matches:check',
+    summary: 'matches:summary',
+    markWrong: 'matches:markWrong',
+    showHidden: 'matches:showHidden',
+    planSiteVisit: 'matches:planSiteVisit',
+    openFile: 'matches:openFile',
+  },
   callNotes: {
     list: 'callNotes:list',
     add: 'callNotes:add',

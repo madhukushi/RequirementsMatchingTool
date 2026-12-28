@@ -6,6 +6,7 @@ import { plainImageTools } from '../../src/main/photos/ImageTools';
 import { PhotoStore } from '../../src/main/photos/PhotoStore';
 import { photoSyncHooks } from '../../src/main/services/PhotosService';
 import type { Requirement } from '../../src/shared/types';
+import { buildSampleProperties } from '../../src/shared/sampleData';
 import { LocalCache } from '../../src/main/storage/LocalCache';
 import { MemoryAdapter } from '../../src/main/storage/MemoryAdapter';
 import { SyncEngine } from '../../src/main/storage/SyncEngine';
@@ -140,4 +141,9 @@ export function addManyRecords(rig: Awaited<ReturnType<typeof makeBackendRig>>, 
     };
     rig.cache.putFromRemote('requirements', row);
   }
+}
+
+/** Puts the twelve sample properties into the rig's local copy, as the Phase 9 indexer will. */
+export function seedSampleProperties(rig: Awaited<ReturnType<typeof makeBackendRig>>): void {
+  rig.cache.replaceProperties(buildSampleProperties(rig.ctx.clock()), rig.ctx.clock().toISOString());
 }

@@ -47,9 +47,16 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Checks: lint, typecheck, prettier clean; 392 unit tests; build ok; e2e drag test in `tests/e2e/workflow.spec.ts` writes `.shots/3-workflow.png`.
 - Phases 6 and the small improvements (provisional number, Waiting on filter, sync problem count) are committed; kit docs synced after Phase 6.
 
+## Phase 8 status
+
+- Built: Matches screen (screen 4) for a buyer (properties that fit) and for a seller or builder (open buyers that fit, no Figma design), the strip on the forms, Check again, Wrong match (and Show again), Open file, Plan site visit. Rules are in `src/shared/matchRules.ts`, saved results and the `properties` table are local to this PC (`LocalCache`). Decisions in docs/07 section L.
+- The properties table is filled only from the 12 sample rows (demo mode and tests). Phase 9's indexer will fill the real one. A release build has no sample rows, so Matches shows "No property files to check yet" until then.
+- Checks: lint, typecheck, prettier clean; 450 unit tests; build ok; e2e `tests/e2e/matches.spec.ts` writes `.shots/4-matches.png`. The 20,000-row e2e failed once in a full run (sync took over 240 s) and passed alone (3.7 min).
+- Approved and committed.
+
 ## Pending
 
-1. Phase 7 approved and committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+1. Phases 6, 7 and 8 are approved and committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
 2. Next phases by the order: 8, 9, 11.
 3. Kit docs need a re-sync (docs/06 and 07) after Phase 7 is approved.
 4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
@@ -73,7 +80,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phases 8, 9, 11: not started. Phase 7 is approved and committed.
+- Phases 9 and 11: not started. Phase 8 is approved and committed.
 - Files (Phase 9), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep

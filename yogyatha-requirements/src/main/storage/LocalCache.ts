@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import type { MatchCard, NeedLine } from '../../shared/matches';
+import type { StoredProperty } from '../../shared/properties';
 import type { BaseRecord, RecordByTable, TableName } from '../../shared/types';
 
 export type OutboxOp = 'create' | 'update' | 'softDelete' | 'restore';
@@ -17,6 +19,17 @@ export interface OutboxEntry {
   state: OutboxState;
   /** The shared copy found when a push hit a conflict. */
   conflictRow: Record<string, unknown> | null;
+}
+
+/** When the rules last ran for one requirement, and what they ran against. */
+export interface MatchRun {
+  requirementId: string;
+  checkedAt: string;
+  /** The record's version and last change, so a local edit (which keeps the version) also makes the matches stale. */
+  requirementStamp: string;
+  propertiesStamp: string;
+  checked: number;
+  needLines: NeedLine[];
 }
 
 export interface DraftEntry {
@@ -53,6 +66,20 @@ create table if not exists drafts (
 );
 
 create table if not exists meta (key text primary key, value text not null);
+
+-- Property rows found in files (docs/05 section 2). Local to this PC. The path never leaves the main process.
+create table if not exists properties (id text primary key, body text not null);
+
+-- The Matches cache (docs/03). Local to this PC, safe to delete and rebuild. A wrong-match flag is kept across rebuilds.
+create table if not exists match_runs (
+  requirementId text primary key, checkedAt text not null, requirementStamp text not null,
+  propertiesStamp text not null, checked integer not null, needLines text not null
+);
+create table if not exists matches (
+  requirementId text not null, targetId text not null, position integer not null,
+  body text not null, wrong integer not null default 0,
+  primary key (requirementId, targetId)
+);
 `;
 
 interface RecordRow {
@@ -419,5 +446,102 @@ export class LocalCache {
         'insert into meta (key, value) values (?, ?) on conflict (key) do update set value = excluded.value',
       )
       .run(key, value);
+  }
+
+  // ---- properties and the Matches cache (both local to this PC) ----
+
+  /** Changes every time the property rows are replaced, so saved matches know they are out of date. */
+  propertiesStamp(): string {
+    return this.getMeta('propertiesStamp') ?? '';
+  }
+
+  propertyCount(): number {
+    return (this.db.prepare('select count(*) as n from properties').get() as { n: number }).n;
+  }
+
+  listProperties(): StoredProperty[] {
+    return (this.db.prepare('select body from properties order by rowid').all() as RecordRow[]).map(
+      (r) => JSON.parse(r.body) as StoredProperty,
+    );
+  }
+
+  getProperty(id: string): StoredProperty | null {
+    const row = this.db.prepare('select body from properties where id = ?').get(id) as RecordRow | undefined;
+    return row ? (JSON.parse(row.body) as StoredProperty) : null;
+  }
+
+  /** Swaps all property rows in one step. The indexer (phase 9) and demo mode use it. */
+  replaceProperties(rows: readonly StoredProperty[], stamp: string): void {
+    const write = this.db.transaction(() => {
+      this.db.prepare('delete from properties').run();
+      const insert = this.db.prepare('insert into properties (id, body) values (?, ?)');
+      for (const row of rows) insert.run(row.id, JSON.stringify(row));
+      this.setMeta('propertiesStamp', stamp);
+    });
+    write();
+  }
+
+  getMatchRun(requirementId: string): MatchRun | null {
+    const r = this.db.prepare('select * from match_runs where requirementId = ?').get(requirementId) as
+      (Omit<MatchRun, 'needLines'> & { needLines: string }) | undefined;
+    return r ? { ...r, needLines: JSON.parse(r.needLines) as NeedLine[] } : null;
+  }
+
+  /** The matches that are not marked wrong, best first. */
+  getMatches(requirementId: string): MatchCard[] {
+    return (
+      this.db
+        .prepare('select body from matches where requirementId = ? and wrong = 0 order by position')
+        .all(requirementId) as RecordRow[]
+    ).map((r) => JSON.parse(r.body) as MatchCard);
+  }
+
+  wrongTargets(requirementId: string): Set<string> {
+    const rows = this.db
+      .prepare('select targetId from matches where requirementId = ? and wrong = 1')
+      .all(requirementId) as { targetId: string }[];
+    return new Set(rows.map((r) => r.targetId));
+  }
+
+  /** Replaces the saved matches for one requirement. Rows marked wrong stay, so the next run still leaves them out. */
+  saveMatches(run: MatchRun, cards: readonly MatchCard[]): void {
+    const write = this.db.transaction(() => {
+      this.db.prepare('delete from matches where requirementId = ? and wrong = 0').run(run.requirementId);
+      const insert = this.db.prepare(
+        'insert or ignore into matches (requirementId, targetId, position, body, wrong) values (?, ?, ?, ?, 0)',
+      );
+      cards.forEach((c, i) => insert.run(run.requirementId, c.targetId, i, JSON.stringify(c)));
+      this.db
+        .prepare(
+          `insert into match_runs (requirementId, checkedAt, requirementStamp, propertiesStamp, checked, needLines)
+           values (?, ?, ?, ?, ?, ?)
+           on conflict (requirementId) do update set checkedAt = excluded.checkedAt,
+             requirementStamp = excluded.requirementStamp, propertiesStamp = excluded.propertiesStamp,
+             checked = excluded.checked, needLines = excluded.needLines`,
+        )
+        .run(
+          run.requirementId,
+          run.checkedAt,
+          run.requirementStamp,
+          run.propertiesStamp,
+          run.checked,
+          JSON.stringify(run.needLines),
+        );
+    });
+    write();
+  }
+
+  /** Brings back every match marked wrong for one requirement. */
+  clearWrong(requirementId: string): void {
+    this.db.prepare('update matches set wrong = 0 where requirementId = ?').run(requirementId);
+  }
+
+  /** Marks one saved match wrong or not. Returns false when there is no such saved match. */
+  setMatchWrong(requirementId: string, targetId: string, wrong: boolean): boolean {
+    return (
+      this.db
+        .prepare('update matches set wrong = ? where requirementId = ? and targetId = ?')
+        .run(wrong ? 1 : 0, requirementId, targetId).changes > 0
+    );
   }
 }

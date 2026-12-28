@@ -90,6 +90,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Done when**: screen 4 matches Figma. The 12-property test set returns the expected scores, order and reasons. Empty state works.
 
+**Status:** approved and complete. Decisions are in docs/07 section L. The properties table is filled only from sample rows until the Phase 9 indexer exists.
+
 ## Phase 9: File indexer and Ask AI
 
 - Indexer with extractors, FTS5, folder watcher, progress and pause.

@@ -88,6 +88,14 @@ export function recordIdFromPath(path: string): string | undefined {
   return /^[A-Za-z0-9_-]+$/.test(id) ? id : undefined;
 }
 
+const matchesPrefix = '/matches/';
+export const matchesPath = (id: string) => `${matchesPrefix}${id}`;
+/** The id in an address like /matches/01J0..., or undefined for any other address. */
+export function matchesIdFromPath(path: string): string | undefined {
+  const id = path.startsWith(matchesPrefix) ? path.slice(matchesPrefix.length) : '';
+  return /^[A-Za-z0-9_-]+$/.test(id) ? id : undefined;
+}
+
 export function findRoute(path: string): RouteDef | undefined {
   return routes.find((r) => r.path === path);
 }

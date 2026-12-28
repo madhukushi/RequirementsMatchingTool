@@ -73,6 +73,11 @@ export async function createBackend(options: Options): Promise<Backend> {
   // One copy a day, the last seven kept. It runs in the background and never holds up the start.
   const backup = backupDaily(cache, dataDir, localDay(new Date()));
   const adapter = new MemoryAdapter();
+  // The twelve sample properties, so demo mode has something to match. A release build has no sample data.
+  if (cache.propertyCount() === 0) {
+    const { buildSampleProperties } = await import('../shared/sampleData');
+    cache.replaceProperties(buildSampleProperties(new Date()), new Date().toISOString());
+  }
 
   const demoFile = join(dataDir, 'demo-shared-database.json');
   if (existsSync(demoFile)) {

@@ -12,6 +12,7 @@ import type {
 } from './types';
 import type { RequirementDraft, RequirementValuesInput } from './schemas';
 import type { Suggestion } from './matching';
+import type { MatchesView, MatchSummary } from './matches';
 import type { AddPhotosResult, PhotoImageKind, PhotoSkip, PhotoView } from './photos';
 import type { AttachResult, AttachStagedInput } from '../main/services/PhotosService';
 import type { AddNoteInput, UpdateNoteInput } from '../main/services/CallNotesService';
@@ -156,6 +157,25 @@ export interface Api {
     remove(id: string): R<null>;
   };
 
+  matches: {
+    /** The saved matches for a requirement. They are rebuilt first when the record or the files changed. */
+    view(requirementId: string): R<MatchesView>;
+    /** Check again: runs the rules now. */
+    check(requirementId: string): R<MatchesView>;
+    /** The match count for the strip on the forms. */
+    summary(requirementId: string): R<MatchSummary>;
+    /** Hides a match marked wrong (or shows it again). Later runs leave hidden matches out. */
+    markWrong(input: { requirementId: string; targetId: string; wrong: boolean }): R<MatchesView>;
+    /** Brings back every match that was marked wrong for this record. */
+    showHidden(requirementId: string): R<MatchesView>;
+    /** Adds a call note for the buyer and moves them to Site visit. `targetId` is the property, or the buyer when a seller or builder is open. */
+    planSiteVisit(input: {
+      requirementId: string;
+      targetId: string;
+    }): R<{ requirementId: string; stageMoved: boolean }>;
+    /** Opens the property's file on this computer. The window names the property, never a path. */
+    openFile(propertyId: string): R<null>;
+  };
   photos: {
     list(requirementId: string): R<PhotoView[]>;
     /** Opens the picker. null means the person closed it without choosing. */

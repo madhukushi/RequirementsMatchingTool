@@ -18,6 +18,7 @@ import {
   type IncomingFile,
 } from '../../src/main/services/PhotosService';
 import { ServiceError } from '../../src/main/services/errors';
+import { markWrongSchema, planVisitSchema } from '../../src/main/services/MatchService';
 import { importRequestSchema } from '../../src/main/services/ExcelService';
 import {
   requirementQuerySchema,
@@ -79,6 +80,17 @@ export function installFakeApi(rig: Rig) {
       recentImports: () => wrap(() => rig.requirements.recentImports()),
       undoImport: (importId: string) => wrap(() => rig.requirements.undoImport(importId)),
       openWhatsApp: (id: string) => wrap(() => (whatsApp.push(rig.requirements.whatsAppUrl(id)), null)),
+    },
+    matches: {
+      view: (id: string) => wrap(() => rig.matches.view({ requirementId: id })),
+      check: (id: string) => wrap(() => rig.matches.check({ requirementId: id })),
+      summary: (id: string) => wrap(() => rig.matches.summary({ requirementId: id })),
+      markWrong: (x: unknown) => wrap(() => rig.matches.markWrong(markWrongSchema.parse(x))),
+      showHidden: (id: string) => wrap(() => rig.matches.showHidden({ requirementId: id })),
+      planSiteVisit: (x: unknown) => wrap(() => rig.matches.planSiteVisit(planVisitSchema.parse(x))),
+      // The real app opens the file in its own program. The tests only record which property was asked for.
+      openFile: (id: string) =>
+        wrap(() => (rig.matches.fileToOpen({ propertyId: id }), (opened.push(id), null))),
     },
     callNotes: {
       list: (id: string) => wrap(() => rig.callNotes.list(id)),

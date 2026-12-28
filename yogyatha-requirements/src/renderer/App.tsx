@@ -5,6 +5,7 @@ import { FormSettingsScreen } from './screens/admin/FormSettingsScreen';
 import { DesignScreen } from './screens/design/DesignScreen';
 import { FilesSyncScreen } from './screens/files-sync/FilesSyncScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
+import { MatchesScreen } from './screens/matches/MatchesScreen';
 import { WorkflowScreen } from './screens/workflow/WorkflowScreen';
 import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
 import { RequirementScreen } from './screens/requirement/RequirementScreen';
@@ -13,7 +14,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { isOpen, useConnection } from './hooks/useConnection';
 import { useSyncStatus } from './hooks/useSyncStatus';
 import { useSession } from './state/session';
-import { defaultPath, designPath, findRoute, newPath, recordIdFromPath } from './routes';
+import { defaultPath, designPath, findRoute, matchesIdFromPath, newPath, recordIdFromPath } from './routes';
 import { strings } from './strings';
 import styles from './App.module.css';
 
@@ -34,7 +35,8 @@ export function App() {
   const blocked = route?.adminOnly === true && user?.role !== 'admin';
   const recordId = recordIdFromPath(path);
   const isForm = path === newPath || recordId !== undefined;
-  const unknown = !isDesign && !route && !isForm;
+  const matchId = matchesIdFromPath(path);
+  const unknown = !isDesign && !route && !isForm && matchId === undefined;
 
   useEffect(() => {
     if (status === 'ready' && (blocked || unknown)) navigate(defaultPath);
@@ -80,6 +82,12 @@ export function App() {
         <DesignScreen />
       ) : isForm ? (
         <RequirementScreen key={recordId ?? 'new'} id={recordId} me={user} navigate={navigate} />
+      ) : matchId !== undefined || route?.path === '/matches' ? (
+        <MatchesScreen
+          key={matchId ?? 'choose'}
+          {...(matchId ? { requirementId: matchId } : {})}
+          navigate={navigate}
+        />
       ) : route?.path === '/requirements' ? (
         <RequirementsScreen me={user} navigate={navigate} />
       ) : route?.path === '/workflow' ? (

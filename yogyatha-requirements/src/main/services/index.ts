@@ -10,6 +10,7 @@ import { FilesService } from './FilesService';
 import { FormsService } from './FormsService';
 import { ListsAdminService } from './ListsAdminService';
 import { ListsService } from './ListsService';
+import { MatchService } from './MatchService';
 import { PhotosService } from './PhotosService';
 import { RequirementsService } from './RequirementsService';
 
@@ -22,6 +23,7 @@ export interface Services {
   excel: ExcelService;
   files: FilesService;
   photos: PhotosService;
+  matches: MatchService;
 }
 
 export function createServices(ctx: ServiceContext): Services {
@@ -34,6 +36,7 @@ export function createServices(ctx: ServiceContext): Services {
     failures: new Map<string, string>(),
   };
   const photos = new PhotosService(ctx, files.store, files.images, files.failures);
+  const callNotes = new CallNotesService(ctx);
   try {
     photos.sweep();
   } catch {
@@ -41,12 +44,13 @@ export function createServices(ctx: ServiceContext): Services {
   }
   return {
     requirements,
-    callNotes: new CallNotesService(ctx),
+    callNotes,
     lists,
     listsAdmin: new ListsAdminService(ctx),
     forms: new FormsService(ctx),
     excel: new ExcelService(ctx, requirements, lists),
     files: new FilesService(ctx),
     photos,
+    matches: new MatchService(ctx, lists, requirements, callNotes),
   };
 }
