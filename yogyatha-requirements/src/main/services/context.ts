@@ -1,3 +1,4 @@
+import type { AiProvider } from '../ai/AiProvider';
 import type { ImageTools } from '../photos/ImageTools';
 import type { PhotoStore } from '../photos/PhotoStore';
 import type { Indexer } from '../files/Indexer';
@@ -16,10 +17,12 @@ export interface ServiceContext {
   clock: () => Date;
   newId: () => string;
   computerId: string;
-  /** Where photo files live on this PC, how thumbnails are made, and which uploads failed. Tests may leave it out. */
   /** Reads the chosen folders on this PC and keeps the search index. Tests may leave it out. */
   indexer?: Indexer;
   indexStore?: IndexStore;
+  /** The AI behind Ask AI. Without it, Ask AI shows keyword results. */
+  ai?: AiProvider;
+  /** Where photo files live on this PC, how thumbnails are made, and which uploads failed. Tests may leave it out. */
   photos?: { store: PhotoStore; images: ImageTools; failures: Map<string, string> };
 }
 

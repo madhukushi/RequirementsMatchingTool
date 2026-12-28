@@ -25,6 +25,7 @@ import {
 import type { Services } from '../services';
 import type { SessionService } from '../services/SessionService';
 import type { SyncEngine } from '../storage/SyncEngine';
+import { registerAskHandlers } from './ask';
 import { registerExcelHandlers } from './excel';
 import { registerIndexHandlers } from './index';
 import { registerPhotoHandlers } from './photos';
@@ -89,6 +90,7 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   registerExcelHandlers(services.excel);
   registerPhotoHandlers(services.photos);
   registerIndexHandlers(services.index);
+  registerAskHandlers(services.ask);
 
   const n = services.callNotes;
   handle(c.callNotes.list, id, (x) => n.list(x));

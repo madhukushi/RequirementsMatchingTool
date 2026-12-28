@@ -19,6 +19,8 @@ export interface RouteDef {
 const p = strings.pages;
 const ph = strings.placeholder;
 
+export const askPath = '/ask-ai';
+
 export const routes: readonly RouteDef[] = [
   {
     path: '/requirements',
@@ -48,7 +50,7 @@ export const routes: readonly RouteDef[] = [
     nav: true,
   },
   {
-    path: '/ask-ai',
+    path: askPath,
     title: p.askAi.title,
     subtitle: ph(p.askAi.phase),
     phase: 9,

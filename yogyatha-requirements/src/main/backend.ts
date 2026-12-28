@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { ulid } from 'ulid';
+import { OllamaProvider } from './ai/OllamaProvider';
 import { Indexer } from './files/Indexer';
 import { IndexStore } from './files/IndexStore';
 import type { IndexProgress } from '../shared/files';
@@ -153,6 +154,8 @@ export async function createBackend(options: Options): Promise<Backend> {
     computerId: computerName(),
     indexer: indexing.indexer,
     indexStore: indexing.store,
+    // The address can be changed for tests. The provider refuses any that is not this computer.
+    ai: new OllamaProvider(process.env['YOGYATHA_AI_URL']),
     photos: {
       store: new PhotoStore(join(dataDir, 'photos')),
       images: options.images ?? plainImageTools,
@@ -160,12 +163,14 @@ export async function createBackend(options: Options): Promise<Backend> {
     },
   };
 
+  const services = createServices(ctx);
   return {
-    services: createServices(ctx),
+    services,
     session,
     engine,
     ctx,
     async close() {
+      services.ask.close();
       await indexing.indexer.close();
       indexing.store.close();
       await engine.shutdown();
@@ -251,14 +256,18 @@ async function createGoogleBackend(
     computerId,
     indexer: indexing.indexer,
     indexStore: indexing.store,
+    // The address can be changed for tests. The provider refuses any that is not this computer.
+    ai: new OllamaProvider(process.env['YOGYATHA_AI_URL']),
     photos: { store: photoStore, images: images ?? plainImageTools, failures: photoFiles.failures },
   };
+  const services = createServices(ctx);
   return {
-    services: createServices(ctx),
+    services,
     session,
     engine,
     ctx,
     async close() {
+      services.ask.close();
       await indexing.indexer.close();
       indexing.store.close();
       await engine.shutdown();

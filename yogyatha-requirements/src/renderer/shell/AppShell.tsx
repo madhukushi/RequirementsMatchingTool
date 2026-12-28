@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { SyncDetailsDialog } from '../screens/sync/SyncDetailsDialog';
+import { askPath } from '../routes';
+import { useAsk } from '../state/ask';
 import type { SessionUser } from '../state/session';
 import { strings } from '../strings';
 import { LeftNav } from './LeftNav';
@@ -19,9 +21,17 @@ interface AppShellProps {
 
 export function AppShell({ path, user, sync, demo, onNavigate, children }: AppShellProps) {
   const [details, setDetails] = useState(false);
+  const ask = useAsk((s) => s.ask);
   return (
     <div className={styles.shell}>
-      <TitleBar sync={sync} onSyncDetails={() => setDetails(true)} />
+      <TitleBar
+        sync={sync}
+        onSyncDetails={() => setDetails(true)}
+        onAsk={(question) => {
+          onNavigate(askPath);
+          void ask(question);
+        }}
+      />
       <LeftNav path={path} user={user} onNavigate={onNavigate} />
       <main className={styles.main}>
         {demo && (

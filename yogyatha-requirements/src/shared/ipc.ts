@@ -37,6 +37,7 @@ import type {
 } from '../main/services/ExcelService';
 import type { ConflictInfo, Resolution } from '../main/storage/SyncEngine';
 import type { SetupStatus, SetupStage } from '../main/google/ConnectionService';
+import type { AiDownload, AiStatus, AskAnswer, AskFound, AskSuggestion } from './ask';
 import type { IndexOverview, IndexProgress, SearchHit } from './files';
 import type { FilesOverview } from '../main/services/FilesService';
 
@@ -278,6 +279,24 @@ export interface Api {
     search(input: { query: string; limit?: number }): R<SearchHit[]>;
     /** Calls back while files are being read. Returns a function that stops listening. */
     onProgress(callback: (progress: IndexProgress) => void): () => void;
+  };
+
+  ask: {
+    suggestions(): R<AskSuggestion[]>;
+    /** What the records and the files on this computer say. Quick, and needs no AI. */
+    find(input: { question: string }): R<AskFound>;
+    /** A sentence from the AI about an answer. Can take a minute or more on an office computer. */
+    explain(answerId: string): R<AskAnswer>;
+    cancel(): R<null>;
+    matchBuyers(answerId: string): R<AskFound>;
+    openSource(input: { answerId: string; sourceId: string }): R<null>;
+    /** Opens the save picker. null means the person closed it. */
+    saveExcel(input: { answerId: string; headers: string[] }): R<{ count: number } | null>;
+    status(): R<AiStatus & { download: AiDownload }>;
+    download(): R<AiStatus>;
+    /** Opens the Ollama download page in the browser. */
+    openSite(): R<null>;
+    onDownload(callback: (download: AiDownload) => void): () => void;
   };
 
   sync: {

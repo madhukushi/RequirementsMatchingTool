@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Button } from './components/Button';
 import { AppShell } from './shell/AppShell';
 import { FormSettingsScreen } from './screens/admin/FormSettingsScreen';
+import { AskAiScreen } from './screens/ask-ai/AskAiScreen';
 import { DesignScreen } from './screens/design/DesignScreen';
 import { FilesSyncScreen } from './screens/files-sync/FilesSyncScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
@@ -14,7 +15,15 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { isOpen, useConnection } from './hooks/useConnection';
 import { useSyncStatus } from './hooks/useSyncStatus';
 import { useSession } from './state/session';
-import { defaultPath, designPath, findRoute, matchesIdFromPath, newPath, recordIdFromPath } from './routes';
+import {
+  askPath,
+  defaultPath,
+  designPath,
+  findRoute,
+  matchesIdFromPath,
+  newPath,
+  recordIdFromPath,
+} from './routes';
 import { strings } from './strings';
 import styles from './App.module.css';
 
@@ -92,6 +101,8 @@ export function App() {
         <RequirementsScreen me={user} navigate={navigate} />
       ) : route?.path === '/workflow' ? (
         <WorkflowScreen navigate={navigate} />
+      ) : route?.path === askPath ? (
+        <AskAiScreen navigate={navigate} />
       ) : route?.path === '/admin/form-settings' && !blocked ? (
         <FormSettingsScreen />
       ) : route?.path === '/files-sync' && !blocked ? (

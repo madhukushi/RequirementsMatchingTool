@@ -600,6 +600,83 @@ export const strings = {
     offlineHelp: 'Check the internet connection and try again.',
   },
 
+  /** Ask AI, screen 5 of the design. The lines for each kind of answer and the notices have no Figma wording. */
+  ask: {
+    title: 'Ask AI',
+    // The design says "in files on every connected computer". Version 1 searches one computer (docs/07 decision 4).
+    subtitle: 'Finds answers in the shared database and in files on this computer',
+    newQuestion: 'New question',
+    placeholder: 'Ask about a customer, a property or a file',
+    ask: 'Ask',
+    empty: 'Ask a question in your own words, or choose one below.',
+    finding: 'Looking in the records and files…',
+    thinking: 'The AI on this computer is writing an answer. This can take a minute or more.',
+    results: 'Results',
+    excerpts: 'Found in files',
+    foundIn: 'Found in',
+    columns: {
+      property: 'Property',
+      plot: 'Plot',
+      size: 'Size',
+      price: 'Asking price',
+      ready: 'Ready',
+      name: 'Name',
+      wants: 'Requirement',
+      area: 'Area',
+      lastCall: 'Last call',
+      handledBy: 'Handled by',
+      fits: 'Needs met',
+    },
+    notListed: 'Not listed',
+    never: 'No calls yet',
+    foundProperties: (n: number) => `${n} ${n === 1 ? 'property fits' : 'properties fit'} your question.`,
+    foundPeople: (n: number) => `${n} ${n === 1 ? 'record fits' : 'records fit'} your question.`,
+    foundBuyers: (n: number) => `${n} ${n === 1 ? 'buyer fits' : 'buyers fit'} these properties.`,
+    noBuyers: 'No open buyer fits these properties yet.',
+    foundInFiles: 'These files mention what you asked about.',
+    notCalled: (n: number, days: number) => {
+      const span = days === 1 ? 'in the last day' : `in the last ${days} days`;
+      return n === 0
+        ? `Everyone has a call note ${span}.`
+        : `${n} open ${n === 1 ? 'record has' : 'records have'} no call note ${span}.`;
+    },
+    nothing:
+      'I could not find this in the records or files. Try the name of a customer, an area, or a size such as 3 BHK.',
+    aiUnavailable: 'AI is not available. Showing keyword results.',
+    aiTooSlow: 'The AI took too long. Showing keyword results.',
+    aiUnsupported:
+      'The AI answer did not match your records and files, so it is not shown. Showing keyword results.',
+    matchWithBuyers: 'Match with buyers',
+    saveExcel: 'Save as Excel',
+    copyAnswer: 'Copy answer',
+    copied: 'Answer copied.',
+    copyFailed: 'The answer could not be copied.',
+    saved: (n: number) => `${n} ${n === 1 ? 'row' : 'rows'} saved to Excel.`,
+    showingSome: (shown: number, total: number) =>
+      `Showing the first ${shown} of ${total.toLocaleString('en-IN')}.`,
+    onlyThisComputer: 'Only this computer’s files were searched.',
+    off: (name: string, files: number) =>
+      `${name} is off, so its ${files.toLocaleString('en-IN')} ${files === 1 ? 'file was' : 'files were'} not checked.`,
+    waiting: (n: number) =>
+      `${n.toLocaleString('en-IN')} ${n === 1 ? 'file is' : 'files are'} still waiting to be read.`,
+    filesUsed: 'Files used in this answer',
+    noFilesUsed: 'No files or records were used.',
+    open: (name: string) => `Open ${name}`,
+    placeOn: (place: string, computer: string) => (place ? `${place}, on ${computer}` : `On ${computer}`),
+    filesChecked: (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'file' : 'files'} checked`,
+    checkedOn: (types: string) => `${types}, on this computer`,
+    noFolders: 'No folders are chosen on this computer yet.',
+    fileTypes: { XLSX: 'Excel', PPTX: 'PowerPoint', DOCX: 'Word', PDF: 'PDF', MD: 'MD' },
+    list: (items: readonly string[]) =>
+      items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`,
+    suggest: {
+      notCalledThisWeek: 'Who has not been called this week?',
+      buildersReady: 'Which builders have 3 BHK ready?',
+    },
+    suggestReply: (name: string) => `Draft a reply to ${name}`,
+    failed: 'That could not be done. Try again.',
+  },
+
   /** Files and sync, screen 6 of the design. */
   files: {
     title: 'Files and sync',
@@ -634,6 +711,22 @@ export const strings = {
     thisComputer: '(this computer)',
     noFolders: 'None chosen yet',
     changeFolders: 'Change folders',
+    /** The free AI on this computer. No Figma design. */
+    ai: {
+      title: 'AI on this computer',
+      help: 'Ask AI uses a free AI that runs on this computer. Nothing you ask is sent to the internet.',
+      check: 'Check again',
+      states: {
+        ready: 'Ready.',
+        noModel: 'Ollama is running, but the AI model is not downloaded yet.',
+        notRunning: 'Not set up. Install the free program Ollama and open it, then choose Check again.',
+      },
+      askAdmin: 'Ask an admin to set this up. Until then, Ask AI shows keyword results.',
+      getOllama: 'Get Ollama',
+      getModel: 'Download the AI model (1.9 GB)',
+      downloading: (percent: number | null) =>
+        percent === null ? 'Downloading the AI model…' : `Downloading the AI model: ${percent}%`,
+    },
     /** The folder window. No Figma design, built from the dialog and table pieces. */
     folders: {
       title: 'Folders AI can read',

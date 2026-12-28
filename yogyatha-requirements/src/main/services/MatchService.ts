@@ -173,6 +173,40 @@ export class MatchService {
     return property.path;
   }
 
+  /** Records read as properties, so Ask AI can check them with the same rules as a row from a file. */
+  asProperties(records: readonly Requirement[]): { r: Requirement; p: PropertyRow }[] {
+    const area = this.areaKeyOf(this.lists.options('areas'));
+    return records.map((r) => ({ r, p: this.propertyOf(r, area) }));
+  }
+
+  /** The open buyers that fit any of these properties, best first. One line per buyer, with the property that fits best. */
+  buyersFor(
+    propertyIds: readonly string[],
+  ): { buyer: Requirement; title: string; met: number; total: number }[] {
+    this.ctx.session.requireUser();
+    const now = this.ctx.clock();
+    const area = this.areaKeyOf(this.lists.options('areas'));
+    const properties = propertyIds
+      .map((id) => this.ctx.cache.getProperty(id))
+      .filter((p) => p !== null)
+      .map((p) => ({ p, key: area(p.locationText)?.key }));
+    const ranked: { e: NonNullable<ReturnType<typeof evaluate>>; title: string; buyer: Requirement }[] = [];
+    for (const buyer of this.openBuyers()) {
+      if (buyer.deletedAt) continue;
+      const needs = buildNeeds(this.needsInput(buyer, area), now);
+      const wrong = this.ctx.cache.wrongTargets(buyer.id);
+      const best = properties
+        .filter(({ p }) => !wrong.has(p.id))
+        .map(({ p, key }) => ({ e: evaluate(needs, p, key, now), title: p.title, buyer }))
+        .filter((x): x is (typeof ranked)[number] => x.e !== null && isListed(x.e))
+        .sort(compareEvaluations)[0];
+      if (best) ranked.push(best);
+    }
+    return ranked
+      .sort(compareEvaluations)
+      .map(({ e, title, buyer }) => ({ buyer, title, met: e.met, total: e.total }));
+  }
+
   // ---- building the matches ----
 
   private target(input: unknown): { requirement: Requirement } {

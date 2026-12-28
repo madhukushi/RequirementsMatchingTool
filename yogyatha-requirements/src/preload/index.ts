@@ -134,6 +134,23 @@ const api: Api = {
       return () => ipcRenderer.removeListener(c.index.progressChanged, listener);
     },
   },
+  ask: {
+    suggestions: () => call(c.ask.suggestions),
+    find: (input) => call(c.ask.find, input),
+    explain: (id) => call(c.ask.explain, id),
+    cancel: () => call(c.ask.cancel),
+    matchBuyers: (id) => call(c.ask.matchBuyers, id),
+    openSource: (input) => call(c.ask.openSource, input),
+    saveExcel: (input) => call(c.ask.saveExcel, input),
+    status: () => call(c.ask.status),
+    download: () => call(c.ask.download),
+    openSite: () => call(c.ask.openSite),
+    onDownload: (callback) => {
+      const listener = (_event: unknown, download: Parameters<typeof callback>[0]) => callback(download);
+      ipcRenderer.on(c.ask.downloadChanged, listener);
+      return () => ipcRenderer.removeListener(c.ask.downloadChanged, listener);
+    },
+  },
   sync: {
     status: () => call(c.sync.status),
     syncNow: () => call(c.sync.syncNow),

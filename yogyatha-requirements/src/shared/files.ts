@@ -12,6 +12,12 @@ export const maxFileBytes = 50 * 1024 * 1024;
 export const fileTypeOf = (ext: IndexedExtension): SourceFileType =>
   ext === 'txt' ? 'MD' : (ext.toUpperCase() as SourceFileType);
 
+/**
+ * Which computers' files a search looks at. Version 1 has only this one (docs/07 decision 4). A shared index would add
+ * another value here.
+ */
+export type SearchScope = 'thisComputer';
+
 export interface FolderInfo {
   /** A stable id for the Remove button, so the screen never sends a path back. */
   id: string;

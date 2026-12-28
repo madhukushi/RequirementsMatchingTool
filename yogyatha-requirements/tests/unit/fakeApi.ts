@@ -192,6 +192,22 @@ export function installFakeApi(rig: Rig) {
       search: (input: { query: string; limit?: number }) => wrap(() => rig.index.search(input)),
       onProgress: () => () => {},
     },
+    ask: {
+      suggestions: () => wrap(() => rig.ask.suggestions()),
+      find: (input: { question: string }) => wrap(() => rig.ask.find(input)),
+      explain: (id: string) => wrap(() => rig.ask.explain(id)),
+      cancel: () => wrap(() => (rig.ask.cancel(), null)),
+      matchBuyers: (id: string) => wrap(() => rig.ask.matchBuyers(id)),
+      openSource: (x: { answerId: string; sourceId: string }) => wrap(() => (rig.ask.fileToOpen(x), null)),
+      saveExcel: (x: { answerId: string; headers: string[] }) =>
+        wrap(async () =>
+          files.export ? { count: await rig.ask.saveExcel(x.answerId, x.headers, files.export) } : null,
+        ),
+      status: () => wrap(() => rig.ask.status()),
+      download: () => wrap(() => rig.ask.download()),
+      openSite: () => wrap(() => null),
+      onDownload: () => () => {},
+    },
     sync: {
       status: () => wrap(() => rig.engine.status()),
       syncNow: () => wrap(() => rig.engine.syncNow()),

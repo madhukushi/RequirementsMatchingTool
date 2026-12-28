@@ -7,7 +7,7 @@ This file overrides `docs/01` to `docs/06` and `.github/copilot-instructions.md`
 1. **Database.** The Google Sheet is the v1 store, behind `StorageAdapter`. Use best-effort conflict detection (re-read just before writing, compare `version`). Do not build a real database now. Keep the adapter clean so a database can replace the Sheet later.
 2. **Sign-in.** Google sign-in for each person, OAuth with PKCE in the system browser. Roles come from the `Users` tab by email. The app is published as Internal in the company's Google Workspace if the company has one. If not, use Testing mode with a test-user list, and show a friendly "sign in again" screen when the token expires. The owner creates the Google Cloud project.
    - **First admin:** the person who creates the shared Sheet in the first-run wizard becomes the first admin. The wizard writes their email into `Users`. Everyone else is added later by an admin.
-3. **AI.** Claude through `AiProvider`. The admin pastes the API key once per PC on the first-run screen. It is stored with `safeStorage`, never in the Sheet or in git. Sending short file snippets to the provider is allowed. Strip phone numbers and emails first. Who pays: the owner, one account for the whole team. A central key service is a later improvement.
+3. **AI (replaced on 2026-12-28, see section N: a free model on each PC, no key).** Claude through `AiProvider`. The admin pastes the API key once per PC on the first-run screen. It is stored with `safeStorage`, never in the Sheet or in git. Sending short file snippets to the provider is allowed. Strip phone numbers and emails first. Who pays: the owner, one account for the whole team. A central key service is a later improvement.
 4. **File search.** Version 1 searches only the files on the same PC, plus the shared Sheet data. Do not upload index files to Drive yet. Keep `SearchScope` in the code so the shared index can be added later (this changes Phase 9 and `docs/05` section 3). Ask AI must say "Only this computer's files were searched."
 5. **Name and Waiting on.** Add a locked first field **Name** to every form.
    - Buyer: customer name. Seller: owner name. Builder: the builder's name, using `autoMatch` on the Builders list.
@@ -154,3 +154,19 @@ Answers from the owner to the product review in `improvements.md`.
 - **A folder that cannot be opened** (an unplugged drive) keeps what was read from it. Removing a folder removes its files from the index at once.
 - **Not read:** scanned PDFs with no text, damaged or locked files, and files over 50 MB. The folder window counts them.
 - **No Figma design:** the folder window and its consent message.
+
+### N. Phase 9b decisions (Ask AI, 2026-12-28)
+
+- **Free AI on each PC, not Claude (owner's choice, replaces decision 3):** the AI is `qwen3.5:2b-q4_K_M` run by Ollama, a free program installed on each computer. There is no key, no cost and no internet use after the 1.9 GB download. It sits behind `AiProvider`, so Claude can be added later. No new library: the app talks to Ollama with plain web requests, and only ever to this computer (127.0.0.1).
+- **Set-up:** an "AI on this computer" card on Files and sync shows if it is ready. An admin gets two buttons: Get Ollama (opens its download page) and Download the AI model. The AI key step of the wizard is no longer needed.
+- **The table never comes from the AI (changes docs/05 section 4):** the question is read with fixed words (type, BHK, grounds, price, area, facing, features, ready), and the rows come from the property rows and the sellers' and builders' records. The AI only writes the sentence above the table. A small model would get prices wrong.
+- **Answers are checked:** the AI can only name sources it was given, and any price, size or other number that is not in them hides the answer. It gets one more try first. A wrong statement without a number is not caught.
+- **Speed:** the rows show at once and the sentence follows, because an office PC can need a minute or more. Limits are 8 snippets and 4,000 characters (docs/05 suggests 20 and 12,000), and 3 minutes for the AI.
+- **"Near" an area** means in that area by name, because there is no geocoding.
+- **No AI needed:** "Who has not been called" is counted from the call notes (7 days; 30 for "this month"). Closed records are left out.
+- **Keyword results** show when Ollama is missing, stopped, too slow, or its answer is hidden. Turning the internet off does not stop the AI, because it runs on the PC.
+- **Match with buyers** lists the open buyers that fit the properties from files in the answer, with the Phase 8 rules.
+- **Follow-up questions** are not suggested by the AI, and each question stands alone.
+- **Source places:** spreadsheet rows read together now say "rows 2 to 8" and not only the first row. The index is rebuilt once by itself.
+- **Wording that differs from Figma:** the subtitle and the grey box say "this computer", and the warning adds "Only this computer's files were searched."
+- **No Figma design:** the AI card, the first page before a question, the working, empty and error lines, and the keyword notices.

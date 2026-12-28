@@ -123,6 +123,21 @@ export const channels = {
     /** Main to renderer: pushed while files are being read. */
     progressChanged: 'index:progressChanged',
   },
+  ask: {
+    suggestions: 'ask:suggestions',
+    find: 'ask:find',
+    explain: 'ask:explain',
+    cancel: 'ask:cancel',
+    matchBuyers: 'ask:matchBuyers',
+    openSource: 'ask:openSource',
+    saveExcel: 'ask:saveExcel',
+    /** The free AI on this computer: is it there, get it. */
+    status: 'ask:status',
+    download: 'ask:download',
+    openSite: 'ask:openSite',
+    /** Main to renderer: pushed while the model downloads. */
+    downloadChanged: 'ask:downloadChanged',
+  },
   sync: {
     status: 'sync:status',
     syncNow: 'sync:syncNow',

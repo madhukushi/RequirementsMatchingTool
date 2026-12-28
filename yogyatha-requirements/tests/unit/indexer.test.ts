@@ -153,7 +153,7 @@ describe('readers', () => {
     const row = (n: number) => ({ location: `Flats, row ${n}`, text: 'x'.repeat(120) });
     const rows = chunkParts([1, 2, 3, 4, 5, 6, 7].map(row));
     expect(rows.every((c) => c.text.length <= 800)).toBe(true);
-    expect(rows[0]?.location).toBe('Flats, row 1');
+    expect(rows[0]?.location).toBe('Flats, rows 1 to 5');
     expect(rows.length).toBeLessThan(7);
     const pages = chunkParts([
       { location: 'page 1', text: 'short' },
@@ -417,14 +417,14 @@ describe('keyword search', () => {
       ]),
     );
     const sheet = hits.find((h) => h.fileType === 'XLSX');
-    expect(sheet).toMatchObject({ location: 'Plots, row 2', computerName: 'Arun K’s PC' });
+    expect(sheet).toMatchObject({ location: 'Plots, rows 2 to 3', computerName: 'Arun K’s PC' });
     expect(sheet?.snippet).toContain('Semmancheri');
     // No text has both words, so the ones with either are shown.
     expect(store.search('navalur lift', 10, 'pc')).toHaveLength(2);
     // "near" is ignored and "land" comes from the file name, so the right row is first.
     expect(store.search('land near Sholinganallur', 10, 'pc')[0]).toMatchObject({
       fileName: 'Land list 2026.xlsx',
-      location: 'Plots, row 2',
+      location: 'Plots, rows 2 to 3',
     });
     expect(store.search('Uthandi', 10, 'pc')).toEqual([]);
     expect(store.search('', 10, 'pc')).toEqual([]);

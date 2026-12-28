@@ -9,6 +9,7 @@ import { Monitor, Plus, RefreshCw } from '../../components/icons';
 import { PageHeader } from '../../shell/PageHeader';
 import { strings } from '../../strings';
 import { AddComputerDialog } from './AddComputerDialog';
+import { AiCard } from './AiCard';
 import { FoldersDialog } from './FoldersDialog';
 import styles from './FilesSyncScreen.module.css';
 
@@ -274,6 +275,7 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
                 empty={t.empty}
               />
             </section>
+            <AiCard isAdmin={isAdmin} />
             <p className={`${styles.total} text-small`}>{t.total(total)}</p>
           </>
         )}

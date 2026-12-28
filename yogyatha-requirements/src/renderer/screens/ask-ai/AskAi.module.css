@@ -1,0 +1,197 @@
+/* Screen 5: the conversation at the left, the files used at the right. */
+.screen {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.content {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  min-height: 0;
+  padding: 20px;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.talk {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* The page scrolls. Nothing in it is squeezed, or a table would lose its last rows. */
+.talk > * {
+  flex: none;
+}
+.talk p {
+  margin: 0;
+}
+.talk .question {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-card);
+}
+.answer {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.muted {
+  color: var(--color-muted);
+}
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--color-seller);
+  background: var(--color-seller-soft);
+  border-radius: var(--radius-field);
+}
+.warning svg {
+  flex: none;
+}
+.error {
+  padding: 8px 12px;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-field);
+}
+.foundIn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+}
+.excerpts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.excerpts li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+}
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggestions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggestion {
+  padding: 6px 12px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  font: inherit;
+  cursor: pointer;
+}
+.suggestion:hover {
+  background: var(--color-primary-soft);
+}
+.form {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-card);
+}
+.form:focus-within {
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+.input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 12px;
+  max-height: 100%;
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.panel p {
+  margin: 0;
+}
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sources li {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sourceName {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.open {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  color: var(--color-primary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.checked {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  background: var(--color-canvas);
+  border-radius: var(--radius-field);
+}

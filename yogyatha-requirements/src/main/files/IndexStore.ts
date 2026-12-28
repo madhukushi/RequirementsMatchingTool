@@ -6,6 +6,10 @@ import type { StoredProperty } from '../../shared/properties';
 import { stripContacts } from '../../shared/sanitize';
 import type { Chunk } from './chunk';
 
+export interface Passage extends SearchHit {
+  text: string;
+}
+
 export type FileStatus = 'indexed' | 'needsOcr' | 'unreadable' | 'tooBig';
 
 export interface FileRow {
@@ -17,6 +21,9 @@ export interface FileRow {
   ext: IndexedExtension;
   status: FileStatus;
 }
+
+/** Raise this when the readers or chunks change. */
+const indexVersion = 2;
 
 const schema = `
 create table if not exists files (
@@ -62,6 +69,11 @@ export class IndexStore {
     const db = new Database(path);
     db.pragma('journal_mode = WAL');
     db.exec(schema);
+    // When the way files are read changes, what was read before is dropped and the next scan reads the files again.
+    if (db.pragma('user_version', { simple: true }) !== indexVersion) {
+      db.exec('delete from chunk_rows; delete from file_properties; delete from files;');
+      db.pragma(`user_version = ${indexVersion}`);
+    }
     return new IndexStore(db);
   }
 
@@ -193,6 +205,12 @@ export class IndexStore {
    * "near" are left out, and the last word may be only the start of a word.
    */
   search(query: string, limit: number, computerName: string): SearchHit[] {
+    // Built field by field, so the whole text of a chunk stays in the main process.
+    return this.passages(query, limit, computerName).map(({ text: _text, ...hit }) => hit);
+  }
+
+  /** The same search with the full text of each piece, for the AI. Main process only. */
+  passages(query: string, limit: number, computerName: string): Passage[] {
     const all = query.match(/[\p{L}\p{N}]+/gu) ?? [];
     const useful = all.filter((w) => !smallWords.has(w.toLowerCase()));
     const words = useful.length ? useful : all;
@@ -207,16 +225,17 @@ export class IndexStore {
     return [...hits, ...partial].slice(0, limit).map((h) => h.hit);
   }
 
-  private match(expression: string, limit: number, computerName: string): { id: number; hit: SearchHit }[] {
+  private match(expression: string, limit: number, computerName: string): { id: number; hit: Passage }[] {
     const rows = this.db
       .prepare(
-        `select c.id as id, c.fileId as fileId, c.location as location, f.path as path, f.ext as ext,
+        `select c.id as id, c.fileId as fileId, c.location as location, c.text as text, f.path as path, f.ext as ext,
                 snippet(chunks, 0, '', '', '…', 24) as snippet
          from chunks join chunk_rows c on c.id = chunks.rowid join files f on f.id = c.fileId
          where chunks match ? order by bm25(chunks, 1.0, 0.5) limit ?`,
       )
       .all(expression, limit) as {
       id: number;
+      text: string;
       fileId: number;
       location: string;
       path: string;
@@ -231,6 +250,7 @@ export class IndexStore {
         fileType: fileTypeOf(r.ext),
         location: r.location,
         snippet: r.snippet,
+        text: r.text,
         computerName,
       },
     }));

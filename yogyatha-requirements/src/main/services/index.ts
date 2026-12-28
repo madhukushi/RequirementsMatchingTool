@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plainImageTools } from '../photos/ImageTools';
 import { PhotoStore } from '../photos/PhotoStore';
+import { AskService } from './AskService';
 import { CallNotesService } from './CallNotesService';
 import type { ServiceContext } from './context';
 import { ExcelService } from './ExcelService';
@@ -26,6 +27,7 @@ export interface Services {
   photos: PhotosService;
   matches: MatchService;
   index: IndexService;
+  ask: AskService;
 }
 
 export function createServices(ctx: ServiceContext): Services {
@@ -44,6 +46,7 @@ export function createServices(ctx: ServiceContext): Services {
   } catch {
     // Cleaning up is never worth stopping the app for.
   }
+  const matches = new MatchService(ctx, lists, requirements, callNotes);
   return {
     requirements,
     callNotes,
@@ -53,7 +56,8 @@ export function createServices(ctx: ServiceContext): Services {
     excel: new ExcelService(ctx, requirements, lists),
     files: new FilesService(ctx),
     photos,
-    matches: new MatchService(ctx, lists, requirements, callNotes),
+    matches,
     index: new IndexService(ctx),
+    ask: new AskService(ctx, lists, matches),
   };
 }
