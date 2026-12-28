@@ -39,6 +39,14 @@ export const requirementQuerySchema = z
   .default({});
 export type RequirementQuery = z.infer<typeof requirementQuerySchema>;
 
+export const moveStageSchema = z.object({
+  id: z.string().min(1),
+  stage: z.string().min(1),
+  /** The version on the card. A different current version means someone else changed the record. */
+  baseVersion: z.number().int().min(0).optional(),
+});
+export type MoveStageInput = z.infer<typeof moveStageSchema>;
+
 export const saveDraftSchema = z.object({ id: z.string().min(1).optional(), values: requirementDraftSchema });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
@@ -327,6 +335,44 @@ export class RequirementsService {
 
     this.ctx.cache.deleteDraft('requirements', saved.id);
     if (!opts.bulk) syncSoon(this.ctx);
+    return saved;
+  }
+
+  /**
+   * Moves a record to another stage (a card dragged on the Workflow board). Waiting on follows the stage, as it does
+   * in the form, so a card moved to Closed becomes "Sale registered". Everything else on the record stays as it is.
+   */
+  moveStage(input: unknown): Requirement {
+    const user = this.ctx.session.requireUser();
+    const parsed = moveStageSchema.safeParse(input);
+    if (!parsed.success) throw new ServiceError('VALIDATION', 'Choose a stage to move to.');
+    const { id, stage: value, baseVersion } = parsed.data;
+    const existing = this.ctx.cache.get('requirements', id);
+    if (!existing || existing.deletedAt)
+      throw new ServiceError('NOT_FOUND', 'This requirement no longer exists.');
+    const stage = this.stageOption(value);
+    if (!stage) throw new ServiceError('VALIDATION', 'That stage is not in the list.');
+    if (baseVersion !== undefined && baseVersion !== existing.version) {
+      throw new ServiceError('STALE', 'This requirement was changed by someone else.');
+    }
+    if (value === existing.stage) return existing;
+    const now = nowIso(this.ctx);
+    const saved = requirementSchema.parse({
+      ...existing,
+      stage: value,
+      waitingOn: waitingOnForStage(stage),
+      updatedAt: now,
+      updatedBy: user.id,
+    });
+    this.ctx.cache.updateLocal('requirements', saved, now);
+    writeAudit(
+      this.ctx,
+      'update',
+      'requirements',
+      saved.id,
+      `Moved ${saved.name} (${saved.number}) to ${stage.label}`,
+    );
+    syncSoon(this.ctx);
     return saved;
   }
 

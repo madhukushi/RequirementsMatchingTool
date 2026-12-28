@@ -115,6 +115,8 @@ export interface Api {
       force?: boolean;
       values: RequirementValuesInput;
     }): R<Requirement>;
+    /** Moves a card on the Workflow board. Waiting on follows the stage. Fails with code STALE if someone else saved first. */
+    moveStage(input: { id: string; stage: string; baseVersion?: number }): R<Requirement>;
     softDelete(id: string): R<null>;
     /** Admin only. */
     restore(id: string): R<Requirement>;

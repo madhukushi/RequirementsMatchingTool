@@ -21,6 +21,7 @@ import { ServiceError } from '../../src/main/services/errors';
 import { importRequestSchema } from '../../src/main/services/ExcelService';
 import {
   requirementQuerySchema,
+  moveStageSchema,
   saveChangesSchemaForIpc,
   saveDraftSchema,
 } from '../../src/main/services/RequirementsService';
@@ -67,6 +68,7 @@ export function installFakeApi(rig: Rig) {
       saveDraft: (x: unknown) => wrap(() => rig.requirements.saveDraft(saveDraftSchema.parse(x))),
       discardDraft: (id: string) => wrap(() => (rig.requirements.discardDraft(id), null)),
       saveChanges: (x: unknown) => wrap(() => rig.requirements.saveChanges(saveChangesSchemaForIpc.parse(x))),
+      moveStage: (x: unknown) => wrap(() => rig.requirements.moveStage(moveStageSchema.parse(x))),
       softDelete: (id: string) => wrap(() => (rig.requirements.softDelete(id), null)),
       restore: (id: string) => wrap(() => rig.requirements.restore(id)),
       listDeleted: () => wrap(() => rig.requirements.listDeleted()),

@@ -12,6 +12,7 @@ export const channels = {
     saveDraft: 'requirements:saveDraft',
     discardDraft: 'requirements:discardDraft',
     saveChanges: 'requirements:saveChanges',
+    moveStage: 'requirements:moveStage',
     softDelete: 'requirements:softDelete',
     restore: 'requirements:restore',
     listDeleted: 'requirements:listDeleted',

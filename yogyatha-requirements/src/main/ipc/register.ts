@@ -15,6 +15,7 @@ import {
   reorderSchema,
 } from '../services/ListsAdminService';
 import {
+  moveStageSchema,
   requirementQuerySchema,
   saveChangesSchemaForIpc,
   saveDraftSchema,
@@ -53,6 +54,7 @@ export function registerHandlers({ services, session, engine }: Deps): void {
   handle(c.requirements.saveDraft, saveDraftSchema, (x) => r.saveDraft(x));
   handle(c.requirements.discardDraft, id, (x) => (r.discardDraft(x), null));
   handle(c.requirements.saveChanges, saveChangesSchemaForIpc, (x) => r.saveChanges(x));
+  handle(c.requirements.moveStage, moveStageSchema, (x) => r.moveStage(x));
   handle(c.requirements.softDelete, id, (x) => (r.softDelete(x), null));
   handle(c.requirements.restore, id, (x) => r.restore(x));
   handle(c.requirements.listDeleted, none, () => r.listDeleted());

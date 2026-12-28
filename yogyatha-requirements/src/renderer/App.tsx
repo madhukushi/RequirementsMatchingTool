@@ -5,6 +5,7 @@ import { FormSettingsScreen } from './screens/admin/FormSettingsScreen';
 import { DesignScreen } from './screens/design/DesignScreen';
 import { FilesSyncScreen } from './screens/files-sync/FilesSyncScreen';
 import { SetupScreen } from './screens/setup/SetupScreen';
+import { WorkflowScreen } from './screens/workflow/WorkflowScreen';
 import { PlaceholderScreen } from './screens/placeholder/PlaceholderScreen';
 import { RequirementScreen } from './screens/requirement/RequirementScreen';
 import { RequirementsScreen } from './screens/requirements/RequirementsScreen';
@@ -81,6 +82,8 @@ export function App() {
         <RequirementScreen key={recordId ?? 'new'} id={recordId} me={user} navigate={navigate} />
       ) : route?.path === '/requirements' ? (
         <RequirementsScreen me={user} navigate={navigate} />
+      ) : route?.path === '/workflow' ? (
+        <WorkflowScreen navigate={navigate} />
       ) : route?.path === '/admin/form-settings' && !blocked ? (
         <FormSettingsScreen />
       ) : route?.path === '/files-sync' && !blocked ? (

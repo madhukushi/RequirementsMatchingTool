@@ -81,6 +81,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Done when**: screen 3 matches Figma. Dragging a card changes the stage in the form and in the list. Counters match the data.
 
+**Status:** approved and complete. Decisions are in docs/07 section K.
+
 ## Phase 8: Matches
 
 - `MatchService` rules from `docs/05-ai-and-file-search.md` section 5, with the properties table filled from sample spreadsheets.

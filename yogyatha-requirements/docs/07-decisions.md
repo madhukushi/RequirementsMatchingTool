@@ -110,3 +110,17 @@ Answers from the owner to the product review in `improvements.md`.
 - A record that is not in the shared database yet shows "New" in the list, in italics, with the hint "Number given when saved to the shared database". The record screen subtitle says the same instead of showing YR-new-…. No Figma design for either; the wording comes from improvements.md item 14.
 - The list has Waiting on choices (Our team, Customer, The MD) beside the follow-up choices, built from the existing Chip. They are not remembered between visits. A column was not added, because the table widths follow screen 2.
 - The Sync problem dialog also says how many changes are waiting to be sent.
+
+### K. Phase 7 decisions (Workflow board, 2026-12-28)
+
+- **Columns:** one for each active stage, in the order set in Form settings (the five defaults). A stage an admin has retired still shows, after the others, while a visible record is in it.
+- **Counters:** Waiting on our team, the customer and the MD are counted from the same records the board shows (after the time range and team member), so they always add up to the cards that are waiting. Closed sales are not counted. Sample numbers in Figma are ignored.
+- **Time range (no Figma options beyond "Updated this week"):** Updated today (since midnight), Updated this week (the last 7 days), Updated this month (the last 30 days) and Updated any time. The board opens on "this week", as in the design. This is by the time a record was last updated.
+- **Team member:** Whole team, or one active person. It filters on "Handled by".
+- **Card:** party tag, name, the kind of property and the area (for example "Villa, Injambakkam"), who it is waiting on, and who handles it. "Waiting on the MD" is red, the other waiting states are plum, and a closed sale shows a green tick and "Sale registered". A record waiting on nobody in a stage that is not Closed shows no waiting line. The green is the existing builder green token.
+- **Moving:** drag a card to a column, or press Alt with the left or right arrow on the focused card. Waiting on follows the stage as it does in the form (docs/07 section C). Nothing else on the record changes. The move is saved on this PC and queued for the shared database, and it is recorded in the audit log. If someone else moved the same card, the sync raises the usual conflict.
+- **Closed:** moving to a stage whose value or label says "closed" asks first ("Move <name> to Closed?"), then sets Waiting on to nobody, which the board shows as "Sale registered". There is no separate "sale registered" field. Moving a card out of Closed asks nothing.
+- **Clicking a card** opens the requirement. A drag does not.
+- **Large boards:** a column draws at most 100 cards and says how many there are. Choose a shorter time range to see fewer.
+- **Wording without a Figma design:** the time range choices, the empty board ("Nothing here yet"), the Closed confirmation, the move announcement for screen readers and the error lines.
+- **Not built:** the board does not use the Waiting on filter from the list, and it does not remember the time range or team member between visits.

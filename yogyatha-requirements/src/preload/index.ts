@@ -21,6 +21,7 @@ const api: Api = {
     saveDraft: (input) => call(c.requirements.saveDraft, input),
     discardDraft: (id) => call(c.requirements.discardDraft, id),
     saveChanges: (input) => call(c.requirements.saveChanges, input),
+    moveStage: (input) => call(c.requirements.moveStage, input),
     softDelete: (id) => call(c.requirements.softDelete, id),
     restore: (id) => call(c.requirements.restore, id),
     listDeleted: () => call(c.requirements.listDeleted),

@@ -41,11 +41,17 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Checks: lint, typecheck, prettier clean; 374 unit tests; build ok; 14 of 14 e2e tests pass (real Electron thumbnails, EXIF turning, restart).
 - Screenshots compared with Figma 9 and 1A (`.shots/9-photo-viewer.png`, `.shots/1A-photos-row.png`, written by `tests/e2e/photos.spec.ts`).
 
+## Phase 7 status
+
+- Built: Workflow board (screen 3): three counters, one column per active stage, cards with party, name, property and area, waiting-on line (red for the MD, green tick "Sale registered" in Closed) and handler. Drag a card, or Alt+Left/Right on it, to change the stage. Moving to Closed asks first. Time range and team member filters. New service call `moveStage`. Decisions in docs/07 section K.
+- Checks: lint, typecheck, prettier clean; 392 unit tests; build ok; e2e drag test in `tests/e2e/workflow.spec.ts` writes `.shots/3-workflow.png`.
+- Phases 6 and the small improvements (provisional number, Waiting on filter, sync problem count) are committed; kit docs synced after Phase 6.
+
 ## Pending
 
-1. Owner approval of Phase 6 (built, not committed). Phase 10 and the kit docs are committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
-2. Next phase by the new order: 7, 8, 9, 11.
-3. Sync the kit docs in `yogyatha-copilot-kit/yogyatha-kit/docs` with docs/03, 04, 06 and 07 of the app (Phase 6 changes).
+1. Phase 7 approved and committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+2. Next phases by the order: 8, 9, 11.
+3. Kit docs need a re-sync (docs/06 and 07) after Phase 7 is approved.
 4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
 5. New fields (`followUpOn`, `importId`, `importFile`) need columns in the Google Sheet when the Sheets adapter is built.
 
@@ -67,7 +73,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Later phases
 
-- Phases 7, 8, 9, 11: not started. Phase 6 is built and awaiting approval.
+- Phases 8, 9, 11: not started. Phase 7 is approved and committed.
 - Files (Phase 9), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep
