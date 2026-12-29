@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test';
 import { writeDocx, writePdf, writePptx, writeXlsx } from '../unit/helpers/fileFixtures';
+import { target } from './target';
 
 let root: string;
 const apps: ElectronApplication[] = [];
@@ -17,7 +18,7 @@ test.afterEach(async () => {
 
 async function launch() {
   const app = await electron.launch({
-    args: ['.'],
+    ...target,
     env: { ...process.env, YOGYATHA_USER_DATA: join(root, 'data') },
   });
   apps.push(app);

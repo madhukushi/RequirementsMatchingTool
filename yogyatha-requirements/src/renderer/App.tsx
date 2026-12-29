@@ -38,7 +38,8 @@ export function App() {
   }, [open, load]);
 
   const route = findRoute(path);
-  const isDesign = path === designPath;
+  // The page for comparing with Figma. The real app is built without it.
+  const isDesign = __DEMO_MODE__ && path === designPath;
   // Staff cannot open admin screens. The main process enforces this again on every admin call.
   const blocked = route?.adminOnly === true && user?.role !== 'admin';
   const recordId = recordIdFromPath(path);
@@ -86,7 +87,7 @@ export function App() {
 
   return (
     <AppShell path={path} user={user} sync={sync} demo={demo} onNavigate={navigate}>
-      {isDesign ? (
+      {__DEMO_MODE__ && isDesign ? (
         <DesignScreen />
       ) : isForm ? (
         <RequirementScreen key={recordId ?? 'new'} id={recordId} me={user} navigate={navigate} />

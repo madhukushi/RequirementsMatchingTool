@@ -170,3 +170,13 @@ Answers from the owner to the product review in `improvements.md`.
 - **Source places:** spreadsheet rows read together now say "rows 2 to 8" and not only the first row. The index is rebuilt once by itself.
 - **Wording that differs from Figma:** the subtitle and the grey box say "this computer", and the warning adds "Only this computer's files were searched."
 - **No Figma design:** the AI card, the first page before a question, the working, empty and error lines, and the keyword notices.
+
+### O. Phase 11 decisions (release, 2026-12-28 and 29)
+
+- **Brochure file (owner):** built in this phase. There is no Remove button, because the design has none.
+- **Two installers (owner):** practice (sample data) and real. The real one refuses to build without the Google client id and secret. The practice app has its own name, id and data folder. The real one also refuses if sample data is found in it, and it leaves out the `/design` page.
+- **App icon:** made from the owner's logo, on a white rounded square.
+- **Version:** 1.0.0. The installers are not code-signed, so Windows SmartScreen warns once.
+- **Keys:** Ctrl+S runs Save. Enter does not submit the long requirement form (the kit says Enter submits), so a stray Enter cannot share a half-filled record. Enter still works in search, Ask AI and dialogs.
+- **Accessibility:** checked by our own test (`tests/e2e/a11y.ts`), because no new library was approved.
+- **Speed:** `tests/unit/scale.test.ts` runs 20,000 requirements with 100,000 chunks.

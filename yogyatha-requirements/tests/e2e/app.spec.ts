@@ -2,7 +2,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
-import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test';
+import {
+  test,
+  expect,
+  _electron as electron,
+  type ElectronApplication,
+  type Locator,
+} from '@playwright/test';
 
 let dataDir: string;
 const apps: ElectronApplication[] = [];
@@ -338,7 +344,7 @@ test('requirements list: search, delete with confirmation, and an admin restores
 });
 
 test('20,000 rows: import from Excel, then search and scroll stay quick', async () => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000); // about 4 minutes of it is the first sync of 20,000 records on a slow PC
   const { app, win } = await launch();
 
   // An Excel file with 20,000 rows, and 3 rows with a bad mobile number.
@@ -413,6 +419,7 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
   const busyMs = await timedSearch('Import Person 12345', /Import Person 12345/);
   await search.fill('');
   await expect(win.getByRole('status').filter({ hasText: 'Syncing' })).toHaveCount(0, { timeout: 240_000 });
+  console.log(`The import and first sync took ${((Date.now() - started) / 1000).toFixed(0)} s`);
   const searchMs = await timedSearch('Import Person 15432', /Import Person 15432/);
   await expect(win.getByRole('row', { name: /Import Person 15433/ })).toHaveCount(0);
   await search.fill('');
@@ -429,4 +436,30 @@ test('20,000 rows: import from Excel, then search and scroll stay quick', async 
     `20,000-row import took ${importSeconds.toFixed(1)} s; search took ${searchMs} ms (${busyMs} ms while syncing) in the window`,
   );
   expect(searchMs).toBeLessThan(2000);
+
+  // The other screens that read every record, at the same size.
+  const timed = async (go: () => Promise<unknown>, shows: Locator) => {
+    const t = Date.now();
+    await go();
+    await expect(shows).toBeVisible({ timeout: 60_000 });
+    return Date.now() - t;
+  };
+  const workflowMs = await timed(
+    () => win.getByRole('link', { name: 'Workflow' }).click(),
+    win.getByText(/Choose a shorter time range/).first(),
+  );
+  const matchesMs = await timed(
+    () => win.getByRole('link', { name: 'Matches' }).click(),
+    win.getByRole('main').getByRole('listitem').first(),
+  );
+  const askMs = await timed(
+    async () => {
+      await win.keyboard.press('Control+k');
+      await win.keyboard.type('Who has not been called this week?');
+      await win.keyboard.press('Enter');
+    },
+    win.getByRole('table', { name: 'Results' }),
+  );
+  console.log(`At 20,000 rows: Workflow ${workflowMs} ms, Matches ${matchesMs} ms, Ask AI ${askMs} ms`);
+  expect(Math.max(workflowMs, matchesMs, askMs)).toBeLessThan(10_000);
 });

@@ -36,8 +36,14 @@ pnpm e2e        # builds, then runs Playwright against the real Electron app
 
 ```
 pnpm build      # compiles main, preload and renderer into dist/
-pnpm package    # builds the Windows installer into release/
+pnpm package          # practice installer (sample data, shares nothing) into release/practice/
+pnpm package:release  # real installer for staff into release/release/; needs .env
 ```
+
+The real installer refuses to build until `.env` has `YOGYATHA_GOOGLE_CLIENT_ID` and `YOGYATHA_GOOGLE_CLIENT_SECRET`
+(see `.env.example`). The practice app has its own name, so its records never mix with the real ones.
+After `pnpm package`, `node scripts/smoke-packaged.mjs` starts the packaged app and checks it.
+Staff guide: `docs/user-guide.md`.
 
 The installer is not code-signed yet, so Windows SmartScreen shows a warning on first run.
 

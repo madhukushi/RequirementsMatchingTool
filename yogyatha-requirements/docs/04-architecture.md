@@ -139,6 +139,8 @@ export interface StorageAdapter {
 
 When a push fails with `ConflictError`, open a dialog that shows both versions side by side, field by field, with three choices: Keep mine, Use theirs, Merge (pick per field). Never overwrite silently.
 
+Attached files (the builder's brochure) work like photos: a copy in `files/` in the app's data folder, uploaded by the sync engine before its record. The main process picks and opens them; the renderer never names a path.
+
 ## 5. Authentication and roles
 
 - Sign in with Google (the company account) using OAuth in the system browser. Store the refresh token with Electron `safeStorage`.

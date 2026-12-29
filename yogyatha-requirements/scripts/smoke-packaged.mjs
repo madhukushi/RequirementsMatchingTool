@@ -1,4 +1,4 @@
-// Launches the packaged app (release/win-unpacked) on an empty data folder and checks that the shell renders,
+// Launches the packaged app (release/practice/win-unpacked) on an empty data folder and checks that the shell renders,
 // the native SQLite module loads, and demo mode has its 30 sample requirements.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,7 @@ import { _electron as electron } from '@playwright/test';
 
 const dataDir = mkdtempSync(join(tmpdir(), 'yogyatha-smoke-'));
 const app = await electron.launch({
-  executablePath: 'release/win-unpacked/Yogyatha Requirements.exe',
+  executablePath: 'release/practice/win-unpacked/Yogyatha Requirements Practice.exe',
   env: { ...process.env, YOGYATHA_USER_DATA: dataDir },
 });
 try {

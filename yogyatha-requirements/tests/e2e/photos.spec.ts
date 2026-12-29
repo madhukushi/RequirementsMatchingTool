@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 import { withOrientation } from '../unit/helpers/exif';
+import { target } from './target';
 
 let dataDir: string;
 const apps: ElectronApplication[] = [];
@@ -18,7 +19,7 @@ test.afterEach(async () => {
 /** Starts the built app. `pick` is what the file picker "chooses", because a test cannot click a system dialog. */
 async function launch(pick: string[] = []) {
   const app = await electron.launch({
-    args: ['.'],
+    ...target,
     env: { ...process.env, YOGYATHA_USER_DATA: dataDir, YOGYATHA_TEST_PICK_PHOTOS: pick.join('|') },
   });
   apps.push(app);

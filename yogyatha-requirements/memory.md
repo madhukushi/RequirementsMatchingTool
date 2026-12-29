@@ -1,6 +1,6 @@
 # Yogyatha Requirements Tracker: progress notes
 
-Last updated: 2026-12-28. Read this first when you resume work.
+Last updated: 2026-12-29. Read this first when you resume work.
 
 ## Where things are
 
@@ -54,30 +54,14 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Checks: lint, typecheck, prettier clean; 450 unit tests; build ok; e2e `tests/e2e/matches.spec.ts` writes `.shots/4-matches.png`. The 20,000-row e2e failed once in a full run (sync took over 240 s) and passed alone (3.7 min).
 - Approved and committed.
 
-## Phase 11 status (in progress, NOT approved; stopped 2026-12-28)
+## Phase 11 status (approved and committed 2026-12-29)
 
-Committed as work in progress because the owner asked to stop for the day. It is not the finished phase.
-
-Owner's choices: app icon from their logo; two installers (practice with sample data, and a real one that refuses to build until the Google client id is in `.env`); the Brochure file is built now.
-
-Done:
-- Brochure file on the Builder form: add, view, replace (PDF, DOCX, XLSX, PPTX, up to 25 MB), works offline, uploads before its record. Google files over 5 MB use the resumable upload.
-- Accessibility audit (`tests/e2e/a11y.ts`, `accessibility.spec.ts`) over the staff and admin screens. It passed on its last run, before the dropdown error change below.
-- Fixed from the audit and journeys: Location and Builder labels, focus on fields with an error, a forgotten dropdown now shows its error, Try again on Form settings and Files and sync, window title, Ctrl+S runs Save.
-- Speed fixes in `AskService.areaNames` and `useWorkflow` columns (not measured again yet).
-- App icon in `build/`. Placeholder screen removed.
-- Five journeys plus the brochure in `tests/e2e/journeys.spec.ts`. Journeys 1 to 4 passed.
-
-Last checks: 536 of 539 unit tests pass. The full e2e set has not been run since these changes.
-
-Next, in this order:
-1. `tests/unit/screenStates.test.tsx` has 3 failing tests: Matches (Try again, and offline) shows "No property files to check yet", so the test probably needs property rows; Ctrl+S reads `drafts()[0].values`, which is undefined, so check the shape `drafts()` returns.
-2. Run journey 5 and the brochure journey again (both were changed after they failed), and the accessibility audit, after `pnpm build`.
-3. Enter on the big requirement form does not submit, though the kit rule says "Enter submits". Not decided; tell the owner.
-4. Speed test with 20,000 requirements and 100,000 chunks, and Workflow, Matches and Ask AI in the real window at that size.
-5. Installers, version number (planned 1.0.0), packaged smoke test, install and uninstall. Do not touch the existing `%APPDATA%` folders of the app.
-6. User guide for staff. Docs 03, 04, 06, 07, README.
-7. All checks, then the "Done when" report. A clean Windows machine is not available here (no Windows Sandbox).
+- Built: brochure file, accessibility audit and fixes, Ctrl+S, Try again on every screen, five journeys, speed test with 100,000 chunks (`tests/unit/scale.test.ts`), app icon, version 1.0.0, two installers (`scripts/package.mjs`), `docs/user-guide.md`. Decisions in docs/07 section O.
+- `pnpm package` makes the practice installer. `pnpm package:release` makes the real one; it refuses without the Google client id and secret in `.env`, or if sample data is found in the build. The real build has no `/design` page.
+- Checks: 540 unit tests; 28 of 28 e2e tests; folders, journeys and photos also pass on the packaged app (`YOGYATHA_E2E_EXE`); practice installer installed, started and uninstalled on this PC. The real build was tried with a made-up client id (opens on Google sign-in), then deleted.
+- Not possible here: a clean Windows machine, a real Google sign-in, Ask AI with the real Ollama model.
+- Enter does not submit the requirement form (docs/07 section O). The owner was told and approved the phase.
+- Waiting on the owner: Google client details in `.env`; a code-signing certificate.
 
 ## Pending
 

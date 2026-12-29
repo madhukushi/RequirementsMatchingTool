@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import { target } from './target';
 
 /**
  * The five main journeys of docs/06 Phase 11, done only through the screens, plus the brochure of a builder.
@@ -19,7 +20,7 @@ test.afterEach(async () => {
 });
 
 async function launch(): Promise<Page> {
-  app = await electron.launch({ args: ['.'], env: { ...process.env, YOGYATHA_USER_DATA: dataDir } });
+  app = await electron.launch({ ...target, env: { ...process.env, YOGYATHA_USER_DATA: dataDir } });
   const win = await app.firstWindow();
   await expect(win.getByRole('status').filter({ hasText: 'Shared database up to date' })).toBeVisible();
   return win;
@@ -236,6 +237,7 @@ test('a builder’s brochure: add, open, replace, and it survives a restart', as
   await app?.close();
   win = await launch();
   await openRecord(win, 'Test Homes');
+  await win.screenshot({ path: '.shots/1C-brochure.png' });
   await watchOpen();
   await win.getByRole('button', { name: 'View: Brochure' }).click();
   await expect.poll(async () => (await opened()).map((p) => basename(p))).toEqual(['Price list.pdf']);

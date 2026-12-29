@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 export default defineConfig({
   root: resolve(__dirname, 'src/renderer'),
   base: './',
+  define: { __DEMO_MODE__: JSON.stringify(process.env.YOGYATHA_RELEASE !== '1') },
   plugins: [
     react(),
     {

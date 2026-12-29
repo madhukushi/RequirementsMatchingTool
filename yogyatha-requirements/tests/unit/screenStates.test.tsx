@@ -9,7 +9,7 @@ import { RequirementsScreen } from '../../src/renderer/screens/requirements/Requ
 import { WorkflowScreen } from '../../src/renderer/screens/workflow/WorkflowScreen';
 import { demoAdmin, demoStaff } from '../../src/renderer/state/session';
 import { installFakeApi } from './fakeApi';
-import { makeBackendRig } from './helpers';
+import { makeBackendRig, seedSampleProperties } from './helpers';
 
 afterEach(cleanup);
 
@@ -80,6 +80,7 @@ function swap<T extends object, K extends keyof T>(on: T, key: K): () => void {
 describe('every screen', () => {
   it.each(screens)('$name: a failed load says so, and Try again brings it back', async (s) => {
     const rig = await makeBackendRig('u-admin');
+    seedSampleProperties(rig); // Matches has nothing to show without property files
     const { api } = installFakeApi(rig);
     const mend = s.breakIt(api);
     const id = rig.requirements.list({ search: 'YR-0148' })[0]?.id ?? '';
@@ -93,6 +94,7 @@ describe('every screen', () => {
 
   it.each(screens)('$name: works with no internet, from the copy on this PC', async (s) => {
     const rig = await makeBackendRig('u-admin');
+    seedSampleProperties(rig);
     installFakeApi(rig);
     rig.adapter.setOffline(true);
     render(s.view(rig.requirements.list({ search: 'YR-0148' })[0]?.id ?? ''));
@@ -116,7 +118,8 @@ describe('the requirement form from the keyboard', () => {
     const notPrevented = fireEvent.keyDown(document.body, { key: 's', ctrlKey: true });
     expect(notPrevented).toBe(false); // the browser's own Save page does not open
     await waitFor(() => expect(rig.requirements.drafts()).toHaveLength(1));
-    expect(rig.requirements.drafts()[0]?.values).toMatchObject({ name: 'Half typed' });
+    const [draft] = rig.requirements.drafts();
+    expect(rig.requirements.get(draft?.id ?? '').draft?.values).toMatchObject({ name: 'Half typed' });
     expect(rig.requirements.list()).toHaveLength(shared);
   });
 
