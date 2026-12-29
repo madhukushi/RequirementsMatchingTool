@@ -7,7 +7,7 @@ This file overrides `docs/01` to `docs/06` and `.github/copilot-instructions.md`
 1. **Database.** The Google Sheet is the v1 store, behind `StorageAdapter`. Use best-effort conflict detection (re-read just before writing, compare `version`). Do not build a real database now. Keep the adapter clean so a database can replace the Sheet later.
 2. **Sign-in.** Google sign-in for each person, OAuth with PKCE in the system browser. Roles come from the `Users` tab by email. The app is published as Internal in the company's Google Workspace if the company has one. If not, use Testing mode with a test-user list, and show a friendly "sign in again" screen when the token expires. The owner creates the Google Cloud project.
    - **First admin:** the person who creates the shared Sheet in the first-run wizard becomes the first admin. The wizard writes their email into `Users`. Everyone else is added later by an admin.
-3. **AI.** Claude through `AiProvider`. The admin pastes the API key once per PC on the first-run screen. It is stored with `safeStorage`, never in the Sheet or in git. Sending short file snippets to the provider is allowed. Strip phone numbers and emails first. Who pays: the owner, one account for the whole team. A central key service is a later improvement.
+3. **AI (replaced on 2026-12-28, see section N: a free model on each PC, no key).** Claude through `AiProvider`. The admin pastes the API key once per PC on the first-run screen. It is stored with `safeStorage`, never in the Sheet or in git. Sending short file snippets to the provider is allowed. Strip phone numbers and emails first. Who pays: the owner, one account for the whole team. A central key service is a later improvement.
 4. **File search.** Version 1 searches only the files on the same PC, plus the shared Sheet data. Do not upload index files to Drive yet. Keep `SearchScope` in the code so the shared index can be added later (this changes Phase 9 and `docs/05` section 3). Ask AI must say "Only this computer's files were searched."
 5. **Name and Waiting on.** Add a locked first field **Name** to every form.
    - Buyer: customer name. Seller: owner name. Builder: the builder's name, using `autoMatch` on the Builders list.
@@ -110,3 +110,73 @@ Answers from the owner to the product review in `improvements.md`.
 - A record that is not in the shared database yet shows "New" in the list, in italics, with the hint "Number given when saved to the shared database". The record screen subtitle says the same instead of showing YR-new-…. No Figma design for either; the wording comes from improvements.md item 14.
 - The list has Waiting on choices (Our team, Customer, The MD) beside the follow-up choices, built from the existing Chip. They are not remembered between visits. A column was not added, because the table widths follow screen 2.
 - The Sync problem dialog also says how many changes are waiting to be sent.
+
+### K. Phase 7 decisions (Workflow board, 2026-12-28)
+
+- **Columns:** one for each active stage, in the order set in Form settings (the five defaults). A stage an admin has retired still shows, after the others, while a visible record is in it.
+- **Counters:** Waiting on our team, the customer and the MD are counted from the same records the board shows (after the time range and team member), so they always add up to the cards that are waiting. Closed sales are not counted. Sample numbers in Figma are ignored.
+- **Time range (no Figma options beyond "Updated this week"):** Updated today (since midnight), Updated this week (the last 7 days), Updated this month (the last 30 days) and Updated any time. The board opens on "this week", as in the design. This is by the time a record was last updated.
+- **Team member:** Whole team, or one active person. It filters on "Handled by".
+- **Card:** party tag, name, the kind of property and the area (for example "Villa, Injambakkam"), who it is waiting on, and who handles it. "Waiting on the MD" is red, the other waiting states are plum, and a closed sale shows a green tick and "Sale registered". A record waiting on nobody in a stage that is not Closed shows no waiting line. The green is the existing builder green token.
+- **Moving:** drag a card to a column, or press Alt with the left or right arrow on the focused card. Waiting on follows the stage as it does in the form (docs/07 section C). Nothing else on the record changes. The move is saved on this PC and queued for the shared database, and it is recorded in the audit log. If someone else moved the same card, the sync raises the usual conflict.
+- **Closed:** moving to a stage whose value or label says "closed" asks first ("Move <name> to Closed?"), then sets Waiting on to nobody, which the board shows as "Sale registered". There is no separate "sale registered" field. Moving a card out of Closed asks nothing.
+- **Clicking a card** opens the requirement. A drag does not.
+- **Large boards:** a column draws at most 100 cards and says how many there are. Choose a shorter time range to see fewer.
+- **Wording without a Figma design:** the time range choices, the empty board ("Nothing here yet"), the Closed confirmation, the move announcement for screen readers and the error lines.
+- **Not built:** the board does not use the Waiting on filter from the list, and it does not remember the time range or team member between visits.
+
+### L. Phase 8 decisions (Matches, 2026-12-28)
+
+- **Where properties come from now:** a local `properties` table on each PC (`LocalCache`). In demo mode and in tests it holds the 12 sample rows (`buildSampleProperties`, in `src/shared/sampleData.ts`). The Phase 9 indexer will replace the rows with ones read from spreadsheets and brochures. A release build has no sample rows, so Matches says "No property files to check yet" until then. No Excel import of properties was added.
+- **Matches cache is local:** the saved matches, the checked time and the Wrong match flags live in this PC's database only. They are not sent to the Google Sheet, so a Wrong match mark on one PC does not hide the match on another. Safe to delete and rebuild.
+- **Needs come from fixed words, not AI:** the Details text is read with fixed word lists (`readDetails`). A lift, car park, covered car park, power backup, security, gym, swimming pool, play area, clubhouse or gated community is a must-have. East, west, north or south facing, higher floor and ground floor are preferences. "Prefers", "ideally" and similar words turn what follows in that sentence into preferences. "Must" and "needs" turn it into must-haves. "Within 2 km" sets the distance (3 km when not written). "Before April", "by June", "in March", "within 3 months" and "immediately" set the move-in date (a month that has passed this year means next year). "Higher floor" means the 5th floor or above.
+- **Which needs are checked:** only the ones the requirement states, from: size, budget, area, must have, prefers, move in. The property type must be equal, otherwise the property is not listed (it is not a near miss). Each need is a tick (met), an amber triangle (near), a red cross (missed) or a grey dash (the file does not say). Near means one size off (one BHK or one ground), or up to 5% over the top of the budget. A price below the budget is a miss, as in docs/05.
+- **Area and distance:** the same area (compared through the Areas list and its aliases) is met. Otherwise, only when the requirement has a GPS URL and the property has coordinates, the straight-line distance is worked out and checked against the limit. With no coordinates the area is a miss and the text says "Distance not checked". The design's "1.1 km from station" is not shown, because the station is never located.
+- **Which properties are listed:** more than half of the needs the file can answer are met (4 of 6, 2 of 3), and at least two needs are met when there are two or more. A need the file does not list is not counted against the property. At most 30 matches are kept, best first: most needs met, then most near matches, then price closest to the middle of the budget.
+- **Seller and builder records:** the record is read as a property (type, size, price, area, GPS, sq ft, and amenities and facing found in Details) and every open buyer (not closed) is checked against it with the same rules. The cards show the buyer. This has no Figma design. A seller or builder record with little detail lists fewer buyers, because a need the record does not mention is "not listed".
+- **Cached results go stale** when the record changes, the property rows change, or (for sellers and builders) the set of open buyers changes. Check again always runs the rules now.
+- **Wrong match:** hides the match and keeps it out of later runs. A "Show again" button under the list brings all hidden matches back. After hiding one, an "Undo" button shows for that match.
+- **Plan site visit:** asks first. It adds a call note ("Site visit planned for <property>.") and moves the buyer to the Site visit stage, but never back from a later stage. From a seller or builder record the buyer in the card is the one planned for.
+- **Open file:** the screen names the property, and the main process reads the path from the saved row. A file on another computer says "This file is on <computer>, not on this computer." and does not open. The "copy path" button in docs/05 section 3 is not built (version 1 searches one PC).
+- **Wording and layout without Figma:** the page opened from the menu (a search list to choose a requirement), the Wrong match, Undo and Show again buttons, the Plan site visit confirmation, the empty states, the error lines and the seller or builder cards. The needs panel says "What they need" (the design says "he", and the app does not guess pronouns). The footer says matches come from the property files on this computer, because no AI reads them yet.
+- **Not built:** property pictures on the cards (a grey tile stands in), the AI step that reads brochures without rows, full-text search of chunks for must-haves, and the real "Matches" cache in the shared Sheet.
+
+### M. Phase 9a decisions (File indexer, 2026-12-28)
+
+- **One computer only (decision 4):** the search index is a separate file on this PC (`index.db`, or one per shared Sheet). It is never uploaded. The consent message says "on this computer only" instead of the sharing text in docs/05 section 6.
+- **Libraries:** `pdfjs-dist`, `mammoth`, `jszip` and `chokidar`, approved by the owner.
+- **Where it runs:** in the main process, one file at a time with a pause between files, not in a worker thread as docs/05 says. A very large file can hold up the app while it is read.
+- **Who chooses folders:** an admin, for the computer they are using. "Change folders" shows only on that row. The folder comes from the Windows folder dialog.
+- **What other computers see:** the last two parts of each folder, the file types and the count, as in the design. The full path stays on this PC.
+- **Contacts:** phone numbers and email addresses are removed before text is saved to the index.
+- **Search:** text with every word first, then text with some of them. Small words such as "near" are ignored. File names are searched.
+- **Properties:** once a folder is chosen, rows found in spreadsheets replace the sample rows used by Matches. A price below 1,00,000 with no lakh or crore in its heading is left empty, not guessed.
+- **A folder that cannot be opened** (an unplugged drive) keeps what was read from it. Removing a folder removes its files from the index at once.
+- **Not read:** scanned PDFs with no text, damaged or locked files, and files over 50 MB. The folder window counts them.
+- **No Figma design:** the folder window and its consent message.
+
+### N. Phase 9b decisions (Ask AI, 2026-12-28)
+
+- **Free AI on each PC, not Claude (owner's choice, replaces decision 3):** the AI is `qwen3.5:2b-q4_K_M` run by Ollama, a free program installed on each computer. There is no key, no cost and no internet use after the 1.9 GB download. It sits behind `AiProvider`, so Claude can be added later. No new library: the app talks to Ollama with plain web requests, and only ever to this computer (127.0.0.1).
+- **Set-up:** an "AI on this computer" card on Files and sync shows if it is ready. An admin gets two buttons: Get Ollama (opens its download page) and Download the AI model. The AI key step of the wizard is no longer needed.
+- **The table never comes from the AI (changes docs/05 section 4):** the question is read with fixed words (type, BHK, grounds, price, area, facing, features, ready), and the rows come from the property rows and the sellers' and builders' records. The AI only writes the sentence above the table. A small model would get prices wrong.
+- **Answers are checked:** the AI can only name sources it was given, and any price, size or other number that is not in them hides the answer. It gets one more try first. A wrong statement without a number is not caught.
+- **Speed:** the rows show at once and the sentence follows, because an office PC can need a minute or more. Limits are 8 snippets and 4,000 characters (docs/05 suggests 20 and 12,000), and 3 minutes for the AI.
+- **"Near" an area** means in that area by name, because there is no geocoding.
+- **No AI needed:** "Who has not been called" is counted from the call notes (7 days; 30 for "this month"). Closed records are left out.
+- **Keyword results** show when Ollama is missing, stopped, too slow, or its answer is hidden. Turning the internet off does not stop the AI, because it runs on the PC.
+- **Match with buyers** lists the open buyers that fit the properties from files in the answer, with the Phase 8 rules.
+- **Follow-up questions** are not suggested by the AI, and each question stands alone.
+- **Source places:** spreadsheet rows read together now say "rows 2 to 8" and not only the first row. The index is rebuilt once by itself.
+- **Wording that differs from Figma:** the subtitle and the grey box say "this computer", and the warning adds "Only this computer's files were searched."
+- **No Figma design:** the AI card, the first page before a question, the working, empty and error lines, and the keyword notices.
+
+### O. Phase 11 decisions (release, 2026-12-28 and 29)
+
+- **Brochure file (owner):** built in this phase. There is no Remove button, because the design has none.
+- **Two installers (owner):** practice (sample data) and real. The real one refuses to build without the Google client id and secret. The practice app has its own name, id and data folder. The real one also refuses if sample data is found in it, and it leaves out the `/design` page.
+- **App icon:** made from the owner's logo, on a white rounded square.
+- **Version:** 1.0.0. The installers are not code-signed, so Windows SmartScreen warns once.
+- **Keys:** Ctrl+S runs Save. Enter does not submit the long requirement form (the kit says Enter submits), so a stray Enter cannot share a half-filled record. Enter still works in search, Ask AI and dialogs.
+- **Accessibility:** checked by our own test (`tests/e2e/a11y.ts`), because no new library was approved.
+- **Speed:** `tests/unit/scale.test.ts` runs 20,000 requirements with 100,000 chunks.

@@ -17,28 +17,28 @@ Two more tabs are not tables of records: `Computers` (id, name, userEmail, lastS
 
 One row for each buyer, seller or builder requirement.
 
-| Column                                       | Type      | Notes                                                                      |
-| -------------------------------------------- | --------- | -------------------------------------------------------------------------- |
-| id, version, createdAt, updatedAt, updatedBy |           | Common columns                                                             |
-| number                                       | text      | `YR-0148`, unique, increases by one                                        |
-| createdBy                                    | text      | User id of the person who added the record ("added 18 Dec by Priya S")     |
-| party                                        | enum      | `buyer`, `seller`, `builder`                                               |
-| name                                         | text      | Customer or builder name. Shown as the record title.                       |
-| locationText                                 | text      | What is shown, matched or typed                                            |
-| locationId                                   | text      | Link to `Areas` list option, empty if kept as typed                        |
-| gpsUrl                                       | text      | Map link or `lat, lng`                                                     |
-| builderText                                  | text      | Builder name as shown                                                      |
-| builderId                                    | text      | Link to `Builders` if registered                                           |
-| contact                                      | text      | 10 digits, no spaces stored                                                |
-| altContact                                   | text      | Optional, 10 digits                                                        |
-| stage                                        | text      | Option id from the Stages list                                             |
-| waitingOn                                    | enum      | `team`, `customer`, `md`, `none`                                           |
-| handledBy                                    | text      | User id                                                                    |
-| data                                         | JSON text | Values of every other configured field, keyed by field key (see section 3) |
-| formVersion                                  | number    | Version of the form configuration that created the record                  |
-| followUpOn                                   | text      | Optional. The day the next call is due, `YYYY-MM-DD` in the local calendar (docs/07 section F) |
+| Column                                       | Type      | Notes                                                                                                                      |
+| -------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| id, version, createdAt, updatedAt, updatedBy |           | Common columns                                                                                                             |
+| number                                       | text      | `YR-0148`, unique, increases by one                                                                                        |
+| createdBy                                    | text      | User id of the person who added the record ("added 18 Dec by Priya S")                                                     |
+| party                                        | enum      | `buyer`, `seller`, `builder`                                                                                               |
+| name                                         | text      | Customer or builder name. Shown as the record title.                                                                       |
+| locationText                                 | text      | What is shown, matched or typed                                                                                            |
+| locationId                                   | text      | Link to `Areas` list option, empty if kept as typed                                                                        |
+| gpsUrl                                       | text      | Map link or `lat, lng`                                                                                                     |
+| builderText                                  | text      | Builder name as shown                                                                                                      |
+| builderId                                    | text      | Link to `Builders` if registered                                                                                           |
+| contact                                      | text      | 10 digits, no spaces stored                                                                                                |
+| altContact                                   | text      | Optional, 10 digits                                                                                                        |
+| stage                                        | text      | Option id from the Stages list                                                                                             |
+| waitingOn                                    | enum      | `team`, `customer`, `md`, `none`                                                                                           |
+| handledBy                                    | text      | User id                                                                                                                    |
+| data                                         | JSON text | Values of every other configured field, keyed by field key (see section 3)                                                 |
+| formVersion                                  | number    | Version of the form configuration that created the record                                                                  |
+| followUpOn                                   | text      | Optional. The day the next call is due, `YYYY-MM-DD` in the local calendar (docs/07 section F)                             |
 | importId, importFile                         | text      | Optional. Set on records added by an Excel import, so an admin can undo the whole import within 7 days (docs/07 section F) |
-| deletedAt, deletedBy                         | text      | Soft delete                                                                |
+| deletedAt, deletedBy                         | text      | Soft delete                                                                                                                |
 
 Common, searchable fields are real columns. Anything an admin adds later goes into `data`.
 
@@ -381,7 +381,7 @@ The Seller and Builder defaults follow the field lists in `docs/01-product-requi
 | `date`                  | Date picker, shown as `22 Dec 2026`.                                                                                                                          |
 | `yesNo`                 | Two-state toggle.                                                                                                                                             |
 | `photos`                | See the photo rules in the requirements.                                                                                                                      |
-| `file`                  | One file with a type tag, View and Replace buttons. Stored in the shared Drive folder.                                                                        |
+| `file`                  | One PDF, Word, Excel or PowerPoint file (up to 25 MB) with a type tag, View and Replace. Stored in the shared Drive folder.                                   |
 | `chips`                 | Several choices shown as chips from `listKey`.                                                                                                                |
 
 ### Publishing rules
@@ -392,3 +392,5 @@ The Seller and Builder defaults follow the field lists in `docs/01-product-requi
 4. Hiding a field never deletes its data. Removing a field from a form keeps the value in `data`.
 5. A field `key` is never reused for a different meaning.
 6. Locked fields (This is for, Location, Contact) cannot be hidden or removed.
+
+The value of a `file` field in `data` is `{ id, name, type, driveFileId? }`. The file is first kept on this PC, and the sync engine uploads it to `Files/<record number>/` before the record is sent. A replaced file stays in the shared folder; the files are deleted when a deleted record is removed for good (30 days).

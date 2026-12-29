@@ -27,7 +27,7 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Latest checks (before today's edits): lint clean, typecheck clean, 193 unit tests passing.
 - Commits: app repo `8696f5a`, outer repo `aa8370a`.
 
-## Done 2026-12-24 (not yet committed)
+## Done 2026-12-24
 
 - Phase 4 finished and reported: 20,000-row e2e fixed and passing, quit-time crash fixed (`SyncEngine.shutdown`), import 132 s down to about 27 s, sync works in 20 ms slices.
 - Product review done (`improvements.md`) and the owner answered the four open questions (see docs/07 section F): warn on duplicates, export open to everyone, add the follow-up date, move Phase 10 earlier.
@@ -65,11 +65,19 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 
 ## Pending
 
-1. Phases 6, 7 and 8 are approved and committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
-2. Next phases by the order: 8, 9, 11.
-3. Kit docs need a re-sync (docs/06 and 07) after Phase 7 is approved.
-4. Not built from the review: reports for the MD, saved views, saved import mappings, CSV import, more than one admin, keyboard and screen-reader pass.
-5. New fields (`followUpOn`, `importId`, `importFile`) need columns in the Google Sheet when the Sheets adapter is built.
+Phases 0 to 11 are approved and committed. Commit only when asked (two repos: `yogyatha-requirements` on master, outer `RequirementsMatchingTool` on main).
+
+Before staff use the real app:
+
+1. Try the practice installer on a clean Windows PC (the one Phase 11 check that could not be done here).
+2. Owner: Google client id and secret in `.env` (see `.env.example`). Never in chat.
+3. Build the real installer (`pnpm package:release`), then try it with a real Google sign-in, a real Sheet and a second computer. Until now only a fake Google was used.
+4. Try Ask AI with the real Ollama model on an office PC.
+5. A code-signing certificate, so Windows stops warning at install.
+
+Not built, only if the owner asks (from `improvements.md`): reports for the MD, admin view of the audit log, named saved views, saved import mappings, CSV import, more than one admin, Tamil text. Its status notes for Workflow, Matches, Ask AI and packaging are older than Phases 7 to 11.
+
+Kit docs 01 to 07 were synced with the app docs on 2026-12-29. `docs/user-guide.md` is only in the app.
 
 ## Phase 4 differences from the design (to report)
 
@@ -86,13 +94,6 @@ One phase at a time. Short plan, build, then unit tests plus one Playwright test
 - Changed LocalCache (hot row cache, batch writes) and SyncEngine (hold during import, push bursts, shutdown).
 - Temporary sample links removed from `/design`.
 - The packaged installer was not rebuilt.
-
-## Later phases
-
-- Phase 9a (file indexer, Change folders, keyword search): approved and committed. See docs/07 section M.
-- Phase 9b (Ask AI page, Ctrl+K bar, free local AI through Ollama instead of Claude): approved and committed. See docs/07 section N. Not yet tried with a real model.
-- Phase 11: not started. Phase 8 is approved and committed.
-- Files (Phase 9), matching (Phase 8), sign-in (Phase 10), the real Google Sheets store, release build, code signing, and syncing the kit docs.
 
 ## Rules to keep
 

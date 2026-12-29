@@ -8,10 +8,10 @@ The app is a **Windows desktop application** with a **shared database** that eve
 
 ## 2. Users
 
-| Role | Who | Can do |
-|---|---|---|
-| Staff | Sales and calling team | Create, view, edit and delete requirements. Add call notes and photos. Use workflow, matches and Ask AI. |
-| Admin | The managing director | Everything staff can do. Also manage form fields and dropdown lists, restore deleted records, choose the shared database, choose which folders AI may read. |
+| Role  | Who                    | Can do                                                                                                                                                      |
+| ----- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Staff | Sales and calling team | Create, view, edit and delete requirements. Add call notes and photos. Use workflow, matches and Ask AI.                                                    |
+| Admin | The managing director  | Everything staff can do. Also manage form fields and dropdown lists, restore deleted records, choose the shared database, choose which folders AI may read. |
 
 ## 3. Goals
 

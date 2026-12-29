@@ -81,12 +81,16 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Done when**: screen 3 matches Figma. Dragging a card changes the stage in the form and in the list. Counters match the data.
 
+**Status:** approved and complete. Decisions are in docs/07 section K.
+
 ## Phase 8: Matches
 
 - `MatchService` rules from `docs/05-ai-and-file-search.md` section 5, with the properties table filled from sample spreadsheets.
 - Matches screen and the strip on the forms. Check again, Open file, Plan site visit.
 
 **Done when**: screen 4 matches Figma. The 12-property test set returns the expected scores, order and reasons. Empty state works.
+
+**Status:** approved and complete. Decisions are in docs/07 section L. The properties table is filled only from sample rows until the Phase 9 indexer exists.
 
 ## Phase 9: File indexer and Ask AI
 
@@ -96,6 +100,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - AI search bar (`Ctrl+K`) and Ask AI page (screen 5). Keyword-only fallback.
 
 **Done when**: screen 5 matches Figma. Asking for land near Sholinganallur on the sample files returns the right rows with sources. Turning the network off shows keyword results with the notice. An offline computer is named in the warning.
+
+**Status:** in two steps. 9a (indexer, Change folders, keyword search, properties from spreadsheets) and 9b (Ask AI page, Ctrl+K bar, a free AI on each PC instead of Claude) are approved and complete. Ask AI has not been tried with a real model yet. Decisions are in docs/07 sections M and N.
 
 ## Phase 10: Files and sync, Google Sheets
 
@@ -115,6 +121,8 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 - Windows installer, app icon, version number, a short user guide.
 
 **Done when**: all end-to-end tests pass on a clean Windows machine and the installer works.
+
+**Status:** approved. All tests pass on the development PC and the practice installer installs and uninstalls there. Not yet tried on a clean Windows machine.
 
 ## Always
 

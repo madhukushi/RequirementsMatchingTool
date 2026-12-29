@@ -92,14 +92,14 @@ Show three suggestions above the input (they can come from the data):
 
 Read the configured fields of the requirement into a list of needs. Example for a buyer:
 
-| Need | Rule |
-|---|---|
-| property type | property row type equals the requirement type |
-| size (BHK) | equal; one BHK more or less counts as a near match |
-| budget | price between min and max; up to 5% over counts as a near match |
-| area | same area, or within the distance entered in Details (default 3 km) when GPS is known |
-| must-have features | words found in Details like "lift", "car park" matched in the property row or chunk |
-| preference | words like "east facing", "higher floor" count as nice-to-have |
+| Need               | Rule                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| property type      | property row type equals the requirement type                                         |
+| size (BHK)         | equal; one BHK more or less counts as a near match                                    |
+| budget             | price between min and max; up to 5% over counts as a near match                       |
+| area               | same area, or within the distance entered in Details (default 3 km) when GPS is known |
+| must-have features | words found in Details like "lift", "car park" matched in the property row or chunk   |
+| preference         | words like "east facing", "higher floor" count as nice-to-have                        |
 
 Parsing numbers from the Details text can use the AI, but the final yes or no for each need must come from the simple rules above so the result is predictable and can be tested.
 
