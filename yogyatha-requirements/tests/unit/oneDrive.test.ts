@@ -84,6 +84,7 @@ describe('OneDrive auth', () => {
           const verifier = form.get('code_verifier') ?? '';
           const challenge = createHash('sha256').update(verifier).digest('base64url');
           expect(challenge).toBe(authorization.searchParams.get('code_challenge'));
+          expect(form.get('redirect_uri')).toBe(authorization.searchParams.get('redirect_uri'));
           return Response.json({ access_token: 'access-one', refresh_token: 'refresh-one', expires_in: 1 });
         }
         expect(form.get('refresh_token')).toBe('refresh-one');
@@ -100,6 +101,8 @@ describe('OneDrive auth', () => {
         authorization = new URL(url);
         expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
         expect(authorization.searchParams.get('scope')).toContain('offline_access');
+        // Microsoft accepts any port only when the address is "localhost", not 127.0.0.1.
+        expect(authorization.searchParams.get('redirect_uri')).toMatch(/^http:\/\/localhost:\d+\/callback$/);
         const callback = new URL(authorization.searchParams.get('redirect_uri')!);
         callback.searchParams.set('code', 'one-time-code');
         callback.searchParams.set('state', authorization.searchParams.get('state')!);

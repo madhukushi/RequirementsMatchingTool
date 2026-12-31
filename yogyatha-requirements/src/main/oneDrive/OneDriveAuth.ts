@@ -280,7 +280,7 @@ export class OneDriveAuth {
     loginHint?: string,
   ): Promise<{ code: string; redirectUri: string }> {
     return new Promise((resolve, reject) => {
-      let port = 0;
+      let redirectUri = '';
       let settled = false;
       const server = createServer((req, res) => {
         const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -297,11 +297,7 @@ export class OneDriveAuth {
         res
           .writeHead(valid ? 200 : 400, { 'content-type': 'text/html; charset=utf-8' })
           .end(callbackPage(valid));
-        finish(
-          valid && code
-            ? { code, redirectUri: `http://127.0.0.1:${port}/callback` }
-            : new OneDriveSignInCancelledError(),
-        );
+        finish(valid && code ? { code, redirectUri } : new OneDriveSignInCancelledError());
       });
       const finish = (result: { code: string; redirectUri: string } | Error): void => {
         if (settled) return;
@@ -322,8 +318,9 @@ export class OneDriveAuth {
       );
       this.pending = { server, cancel: () => finish(new OneDriveSignInCancelledError()) };
       server.listen(0, '127.0.0.1', () => {
-        port = (server.address() as AddressInfo).port;
-        const redirectUri = `http://127.0.0.1:${port}/callback`;
+        // Microsoft ignores the port only for "localhost", and the port here is different each time. The app is
+        // registered with http://localhost/callback. The server itself still listens on this computer only.
+        redirectUri = `http://localhost:${(server.address() as AddressInfo).port}/callback`;
         const params = new URLSearchParams({
           client_id: clientId,
           response_type: 'code',
