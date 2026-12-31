@@ -1,6 +1,6 @@
 # 03 Data model
 
-All shared data lives in one Google Sheet (a "workbook") first. Each tab below is one table. The code reads and writes through `StorageAdapter` (see `docs/04-architecture.md`), so the same model can move to Google Drive, OneDrive or a real database later.
+All shared data lives behind `StorageAdapter` (see `docs/04-architecture.md`). Google Sheets uses one tab per table; Google Drive stores JSON records in table folders; OneDrive uses one shared Excel workbook with a worksheet per table. The same model and record types are used by each provider.
 
 Rules for every table:
 

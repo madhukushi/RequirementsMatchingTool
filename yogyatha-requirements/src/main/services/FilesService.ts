@@ -7,6 +7,7 @@ export interface FilesOverview {
   /** Sample data that is not shared. */
   demo: boolean;
   sheetUrl: string | null;
+  sharedUrl: string | null;
   email: string | null;
   /** The name this computer goes by in the list below. */
   thisComputer: string;
@@ -50,6 +51,7 @@ export class FilesService {
       kind: this.ctx.adapter.kind,
       demo: this.ctx.session.current()?.demo ?? false,
       sheetUrl: this.ctx.adapter instanceof GoogleSheetsAdapter ? this.ctx.adapter.spreadsheetUrl : null,
+      sharedUrl: this.ctx.adapter.sharedUrl ?? null,
       email: user.email,
       thisComputer: this.ctx.computerId,
       computers,

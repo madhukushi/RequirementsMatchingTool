@@ -3,23 +3,25 @@ import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Copy } from '../../components/icons';
 import { strings } from '../../strings';
+import type { FilesOverview } from '../../../shared/ipc';
 import styles from './FilesSyncScreen.module.css';
 
 const t = strings.files;
 
 interface Props {
   open: boolean;
-  sheetUrl: string | null;
+  provider: FilesOverview['kind'];
+  sharedUrl: string | null;
   onClose: () => void;
 }
 
 /** "Add a computer": the steps to follow on the other computer, and the link to paste there. */
-export function AddComputerDialog({ open, sheetUrl, onClose }: Props) {
+export function AddComputerDialog({ open, provider, sharedUrl, onClose }: Props) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    if (!sheetUrl) return;
-    await navigator.clipboard.writeText(sheetUrl);
+    if (!sharedUrl) return;
+    await navigator.clipboard.writeText(sharedUrl);
     setCopied(true);
   }
 
@@ -40,12 +42,12 @@ export function AddComputerDialog({ open, sheetUrl, onClose }: Props) {
     >
       <p>{t.addIntro}</p>
       <ol className={styles.steps}>
-        {t.addSteps.map((step) => (
+      {t.addSteps(provider).map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <p className="text-small">{t.addShare}</p>
-      {sheetUrl ? (
+    <p className="text-small">{t.addShare(provider)}</p>
+    {sharedUrl ? (
         <div className={styles.linkRow}>
           <label htmlFor="sheet-url" className="text-small-strong">
             {t.sheetLink}
@@ -55,7 +57,7 @@ export function AddComputerDialog({ open, sheetUrl, onClose }: Props) {
               id="sheet-url"
               className={styles.linkInput}
               readOnly
-              value={sheetUrl}
+              value={sharedUrl}
               onFocus={(e) => e.target.select()}
             />
             <Button variant="secondary" icon={Copy} onClick={() => void copy()}>
@@ -64,7 +66,7 @@ export function AddComputerDialog({ open, sheetUrl, onClose }: Props) {
           </div>
         </div>
       ) : (
-        <p className="text-small">{t.noLink}</p>
+        <p className="text-small">{t.noLink(provider)}</p>
       )}
     </Dialog>
   );

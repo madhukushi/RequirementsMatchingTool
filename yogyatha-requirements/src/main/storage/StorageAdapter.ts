@@ -40,6 +40,8 @@ export interface ListOptions {
  */
 export interface StorageAdapter {
   readonly kind: 'memory' | 'googleSheet' | 'googleDrive' | 'oneDrive';
+  /** A link another computer can use to join this shared store, when the provider has one. */
+  readonly sharedUrl?: string;
   /** Most rows `createMany` should get at once. Every row costs a request for a network store, but only time for a local one. */
   readonly createBatchSize: number;
   connect(): Promise<void>;

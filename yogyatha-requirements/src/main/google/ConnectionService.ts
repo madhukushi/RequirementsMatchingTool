@@ -1,7 +1,5 @@
-import { ulid } from 'ulid';
-import { buildFormRecords, buildListRecords } from '../../shared/seedRecords';
-import type { UserRecord } from '../../shared/types';
 import { ServiceError } from '../services/errors';
+import { initializeSharedStore } from '../services/initializeSharedStore';
 import { GoogleAuth, NotConfiguredError, SignInCancelledError } from './GoogleAuth';
 import { AuthExpiredError, GoogleApiError, GoogleHttp, type GoogleEndpoints } from './GoogleHttp';
 import { GoogleSheetsAdapter } from './GoogleSheetsAdapter';
@@ -43,6 +41,7 @@ export type SetupStage =
 
 export interface SetupStatus {
   stage: SetupStage;
+  provider?: 'googleSheet' | 'googleDrive' | 'oneDrive';
   email: string | null;
   sheetUrl: string | null;
   /** Why the stage is what it is, for noAccess and signInAgain. */
@@ -68,13 +67,6 @@ export const sheetIdFrom = (text: string): string | null => {
   if (fromUrl) return fromUrl;
   return /^[A-Za-z0-9_-]{10,}$/.test(t) ? t : null;
 };
-
-const nameFromEmail = (email: string): string =>
-  (email.split('@')[0] ?? 'Admin')
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((w) => w[0]?.toUpperCase() + w.slice(1))
-    .join(' ') || 'Admin';
 
 /** Sign-in and choosing the shared Sheet: everything the first-run wizard does (docs/07 decision 2). */
 export class ConnectionService {
@@ -188,28 +180,7 @@ export class ConnectionService {
         { values: [['folderId', folder.id]] },
       );
 
-      const now = (this.d.clock?.() ?? new Date()).toISOString();
-      const adminId = ulid();
-      const stamp = { now, by: adminId };
-      const admin: Omit<UserRecord, 'version'> = {
-        id: adminId,
-        createdAt: now,
-        updatedAt: now,
-        updatedBy: adminId,
-        name: nameFromEmail(email),
-        team: 'Management',
-        role: 'admin',
-        email,
-        active: true,
-      };
-      await adapter.create('users', admin);
-      const { lists, options } = buildListRecords(() => ulid(), stamp);
-      await adapter.createMany('lists', lists);
-      await adapter.createMany('listOptions', options);
-      await adapter.createMany(
-        'formConfig',
-        buildFormRecords(() => ulid(), stamp),
-      );
+      await initializeSharedStore(adapter, email, this.d.clock?.() ?? new Date());
 
       this.d.config.save(config);
       this.blocked = null;

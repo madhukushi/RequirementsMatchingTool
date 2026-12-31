@@ -252,9 +252,19 @@ export interface Api {
     signIn(): R<SetupStatus>;
     cancelSignIn(): R<null>;
     signOut(): R<SetupStatus>;
+    /** Opens Microsoft's sign-in page for the saved OneDrive connection. */
+    signInOneDrive(): R<SetupStatus>;
+    cancelOneDriveSignIn(): R<null>;
+    signOutOneDrive(): R<SetupStatus>;
     /** Makes a new shared Sheet and Drive folder. The signed-in person becomes the first admin. */
     createSheet(input: { title?: string }): R<SetupStatus>;
     connectSheet(input: { link: string }): R<SetupStatus>;
+    /** Creates or connects this computer to a shared Google Drive folder. Empty link reuses saved settings or creates one. */
+    useGoogleDrive(input: { folderLink?: string }): R<SetupStatus>;
+    /** Creates or connects this computer to a shared OneDrive workbook. Empty link reuses saved settings or creates one. */
+    useOneDrive(input: { workbookLink?: string }): R<SetupStatus>;
+    /** Switches this computer to its saved Google Sheet, or opens the Google setup flow if none is configured. */
+    useGoogleSheet(): R<SetupStatus>;
     /** Admin only once the app is open. Stops using the current Sheet on this computer. */
     forgetSheet(): R<SetupStatus>;
     /** Tries again to open the app after "no access" or "sign in again". */

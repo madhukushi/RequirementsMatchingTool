@@ -10,8 +10,8 @@
 | Forms          | React Hook Form with Zod schemas generated from `FormDefinition`                                                  |
 | Lists          | TanStack Table with virtual scrolling                                                                             |
 | Local storage  | SQLite using `better-sqlite3` (cache, offline queue, file index)                                                  |
-| Shared storage | Google Sheets API and Google Drive API (first adapter)                                                            |
-| Auth           | OAuth 2.0 for desktop with PKCE, system browser, refresh token in `safeStorage`                                   |
+| Shared storage | Google Sheets API, Google Drive API, Microsoft Graph / Excel workbook                                              |
+| Auth           | Google and Microsoft OAuth 2.0 for desktop with PKCE, system browser, refresh token in `safeStorage`               |
 | File reading   | `pdfjs-dist` (PDF), `mammoth` (DOCX), `exceljs` (XLSX), a PPTX reader (unzip and parse XML), plain read (MD, TXT) |
 | Search         | SQLite FTS5 for keywords; optional embeddings later                                                               |
 | AI             | A provider interface (`AiProvider`). Default adapter calls the Claude API from the main process.                  |
@@ -124,6 +124,13 @@ export interface StorageAdapter {
 - Requests that Google refuses for quota are tried again after 1, 3 and 8 seconds, then count as offline. A refused sign-in (401 twice) is "sign in again".
 - Sign-in is OAuth with PKCE in the system browser and a loopback address. Only the refresh token is kept, encrypted with `safeStorage` (`google-token.bin`). Which Sheet is used is in `connection.json`, which holds no secret.
 
+### Google Drive and OneDrive adapters
+
+- Google Drive stores records as JSON files in per-table subfolders and binary assets in the shared folder. It uses record versions and ETags for safe updates.
+- OneDrive stores the record tables, computers and chunked binary assets in worksheets of a shared `.xlsx` workbook. Workbook writes compare Graph ETags and use `If-Match`; a stale workbook is retried or reported as a conflict.
+- OneDrive sign-in uses OAuth authorization code with PKCE, a loopback callback and delegated Graph scopes. Its refresh token is encrypted in `oneDrive-token.bin`; `storage.json` remembers the workbook item ID and optional drive ID, but contains no credential or sharing link.
+- A user can paste a Microsoft HTTPS sharing link to an `.xlsx` workbook or create a new workbook in their OneDrive root. A new empty store is initialized with the first admin; a populated workbook is never seeded over. Each provider keeps its own local cache and provider switching does not migrate records.
+
 ### Local cache and offline queue
 
 - SQLite mirrors every table. The UI always reads from SQLite, so screens open fast and work offline.
@@ -143,7 +150,7 @@ Attached files (the builder's brochure) work like photos: a copy in `files/` in 
 
 ## 5. Authentication and roles
 
-- Sign in with Google (the company account) using OAuth in the system browser. Store the refresh token with Electron `safeStorage`.
+- Sign in with Google or Microsoft (the company account) using OAuth in the system browser. Store refresh tokens with Electron `safeStorage`.
 - The `Users` tab decides the role by email address. Unknown emails get no access.
 - The renderer asks `window.api.session.current()` for `{ user, role }` and hides admin screens for staff. The main process enforces the role on every admin call. Do not rely on hidden buttons for security.
 

@@ -568,14 +568,19 @@ export const strings = {
     notConfiguredTitle: 'Google sign-in is not set up',
     notConfiguredBody:
       'This copy of the app does not know which Google project to use. Ask the person who installed it to finish the set-up, then open the app again.',
+    oneDriveNotConfiguredTitle: 'Microsoft sign-in is not set up',
+    oneDriveNotConfiguredBody:
+      'This copy of the app does not know which Microsoft app to use. Ask the person who installed it to finish the set-up, then open the app again.',
     signInTitle: 'Sign in with Google',
     signInBody:
       'Use your company Google account. A browser window opens for you to sign in, then you come back here. Your records are kept in a Google Sheet that your team shares.',
     signInButton: 'Sign in with Google',
+    oneDriveSignInButton: 'Sign in with Microsoft',
     waiting: 'Waiting for you to finish in the browser…',
     cancel: 'Cancel',
     signedInAs: (email: string) => `Signed in as ${email}`,
     otherAccount: 'Use a different Google account',
+    oneDriveOtherAccount: 'Use a different Microsoft account',
     chooseTitle: 'Choose the shared Sheet',
     chooseBody:
       'All your team’s records are kept in one Google Sheet. Make it once, then everyone else connects to it.',
@@ -596,6 +601,11 @@ export const strings = {
     signInAgainTitle: 'Sign in again',
     signInAgainBody:
       'Google needs you to sign in again. Your changes are safe on this computer and are sent when you are signed in.',
+    oneDriveSignInAgainTitle: 'Sign in to OneDrive again',
+    oneDriveSignInAgainBody:
+      'Microsoft needs you to sign in again. Your changes are safe on this computer and are sent when you are signed in.',
+    oneDriveNoAccessHelp:
+      'Ask an admin to add this Microsoft account on the Users list in the shared workbook, then try again.',
     tryAgain: 'Try again',
     demoTitle: 'Demo mode',
     failed: 'That did not work. Try again.',
@@ -693,14 +703,33 @@ export const strings = {
     driveHelp: 'Records and photos are kept as files in one shared folder.',
     oneDrive: 'OneDrive',
     oneDriveHelp: 'For teams on Microsoft 365. Records are kept in an Excel file.',
-    comingSoon: 'Coming soon',
     connectedAs: (email: string) => `Connected as ${email}`,
+    setupProvider: 'Set up',
+    adminOnly: 'Only an admin can change the shared database.',
+    providerSetup: {
+      driveTitle: 'Use Google Drive',
+      oneDriveTitle: 'Use OneDrive',
+      driveBody:
+        'Sign in with Google. Create a shared folder, or paste a folder link that your team has shared with you.',
+      oneDriveBody:
+        'Sign in with your Microsoft 365 account. Create a shared workbook, or paste a workbook link that your team has shared with you.',
+      noMigration:
+        'This connects to a separate shared store. Existing records are not copied from your current database.',
+      folderLabel: 'Google Drive folder link (optional)',
+      folderPlaceholder: 'https://drive.google.com/drive/folders/…',
+      workbookLabel: 'OneDrive workbook link (optional)',
+      workbookPlaceholder: 'https://…sharepoint.com/… or https://1drv.ms/…',
+      emptyLinkHelp: 'Leave this blank to reuse a saved connection, or create a new shared store if none is saved.',
+      connect: 'Connect',
+      connecting: 'Connecting…',
+      failed: 'The shared database could not be connected. Try again.',
+    },
     testConnection: 'Test connection',
     testing: 'Testing…',
     testOk: 'Connected. The shared database answered.',
     testFailed: (why: string) => `Not connected: ${why}`,
     demoNote:
-      'This copy is showing sample data that is not shared. Connect it to Google to use the real shared database.',
+      'This copy is showing sample data that is not shared. Connect it to a shared database to use records with your team.',
     connectGoogle: 'Connect to Google',
     computers: 'Computers with this app',
     computersHelp: 'AI reads only the folders chosen here. It never changes the files.',
@@ -771,16 +800,37 @@ export const strings = {
     loadFailed: 'This screen could not be loaded. Try again.',
     addTitle: 'Add a computer',
     addIntro: 'On the other computer:',
-    addSteps: [
-      'Install Yogyatha Requirements.',
-      'Open it and sign in with a Google account that is on the Users tab.',
-      'Choose “Connect to a Sheet your team already uses” and paste this link.',
-    ],
-    addShare: 'The Sheet must be shared with that Google account first.',
-    sheetLink: 'Link to the Sheet',
+    addSteps: (kind: 'memory' | 'googleSheet' | 'googleDrive' | 'oneDrive') => {
+      if (kind === 'googleDrive')
+        return [
+          'Install Yogyatha Requirements.',
+          'Open it and sign in with a Google account that is on the Users list.',
+          'Choose Google Drive and paste this shared-folder link.',
+        ];
+      if (kind === 'oneDrive')
+        return [
+          'Install Yogyatha Requirements.',
+          'Open it and sign in with a Microsoft account that is on the Users list.',
+          'Choose OneDrive and paste this shared-workbook link.',
+        ];
+      return [
+        'Install Yogyatha Requirements.',
+        'Open it and sign in with a Google account that is on the Users tab.',
+        'Choose “Connect to a Sheet your team already uses” and paste this link.',
+      ];
+    },
+    addShare: (kind: 'memory' | 'googleSheet' | 'googleDrive' | 'oneDrive') => {
+      if (kind === 'googleDrive') return 'The folder must be shared with that Google account first.';
+      if (kind === 'oneDrive') return 'The workbook must be shared with that Microsoft account first.';
+      return 'The Sheet must be shared with that Google account first.';
+    },
+    sheetLink: 'Link to the shared database',
     copy: 'Copy link',
     copied: 'Copied',
-    noLink: 'The link is shown here once the app is connected to a Google Sheet.',
+    noLink: (kind: 'memory' | 'googleSheet' | 'googleDrive' | 'oneDrive') =>
+      kind === 'oneDrive'
+        ? 'Share the workbook in OneDrive, then paste its sharing link when connecting the other computer.'
+        : 'The link is shown here once the app is connected to a shared database.',
     signOut: 'Sign out of Google',
   },
 

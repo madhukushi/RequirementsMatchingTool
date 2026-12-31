@@ -40,8 +40,10 @@ pnpm package          # practice installer (sample data, shares nothing) into re
 pnpm package:release  # real installer for staff into release/release/; needs .env
 ```
 
-The real installer refuses to build until `.env` has `YOGYATHA_GOOGLE_CLIENT_ID` and `YOGYATHA_GOOGLE_CLIENT_SECRET`
-(see `.env.example`). The practice app has its own name, so its records never mix with the real ones.
+The real installer refuses to build until `.env` has `YOGYATHA_GOOGLE_CLIENT_ID`,
+`YOGYATHA_GOOGLE_CLIENT_SECRET` and `YOGYATHA_MICROSOFT_CLIENT_ID` (see `.env.example`).
+Admins can choose Google Sheets, Google Drive or OneDrive under Files and sync. Provider connections are independent;
+switching providers does not migrate or copy records. The practice app has its own name, so its records never mix with the real ones.
 After `pnpm package`, `node scripts/smoke-packaged.mjs` starts the packaged app and checks it.
 Staff guide: `docs/user-guide.md`.
 

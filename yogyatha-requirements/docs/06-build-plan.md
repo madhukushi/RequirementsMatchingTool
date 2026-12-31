@@ -103,13 +103,13 @@ Phases 1 to 6 give a usable app with demo data. Phases 7 to 10 add workflow, mat
 
 **Status:** in two steps. 9a (indexer, Change folders, keyword search, properties from spreadsheets) and 9b (Ask AI page, Ctrl+K bar, a free AI on each PC instead of Claude) are approved and complete. Ask AI has not been tried with a real model yet. Decisions are in docs/07 sections M and N.
 
-## Phase 10: Files and sync, Google Sheets
+## Phase 10: Files and sync, shared storage
 
-- `GoogleSheetsAdapter` and Drive file storage. OAuth sign-in. Connection test, Sync now, status in the title bar.
-- Files and sync screen (screen 6): shared database choice (Google Drive and OneDrive show "Coming soon"), computers table, Change folders, Add a computer.
+- `GoogleSheetsAdapter`, `GoogleDriveAdapter` and OneDrive workbook adapter. Provider-specific OAuth, connection test, Sync now, status in the title bar.
+- Files and sync screen (screen 6): admins can choose Google Sheets, a Google Drive folder, or a shared OneDrive Excel workbook; computers table, Change folders, Add a computer.
 - Conflict dialog.
 
-**Status:** approved and complete. Decisions are in docs/07 section H. Not built here: the AI key step of the wizard (Phase 8) and "Change folders" (Phase 9).
+**Status:** approved and implemented. Provider setup creates a fresh store only when the selected location is empty; changing providers does not migrate data. Microsoft sign-in requires `YOGYATHA_MICROSOFT_CLIENT_ID`. Real provider sign-in and two-computer operation still need release-credential validation. Decisions are in docs/07 section H. Not built here: the AI key step of the wizard (Phase 8) and "Change folders" (Phase 9).
 
 **Done when**: two copies of the app on two computers see each other's changes within a minute. Editing the same record on both opens the conflict dialog. The app works offline and catches up afterwards.
 

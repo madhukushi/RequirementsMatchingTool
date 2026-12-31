@@ -40,17 +40,19 @@ export function SetupScreen({ status, onStatus }: SetupScreenProps) {
   }
 
   const api = window.api.connection;
-  const signIn = () => void run('signIn', () => api.signIn());
+  const oneDrive = status.provider === 'oneDrive';
+  const signIn = () =>
+    void run('signIn', () => (oneDrive ? api.signInOneDrive() : api.signIn()));
   const signOut = async () => {
-    const res = await api.signOut();
+    const res = oneDrive ? await api.signOutOneDrive() : await api.signOut();
     if (res.ok) onStatus(res.data);
   };
-  const cancel = () => void api.cancelSignIn();
+  const cancel = () => void (oneDrive ? api.cancelOneDriveSignIn() : api.cancelSignIn());
 
   const signInBlock = (
     <>
       <Button disabled={busy !== null} onClick={signIn}>
-        {t.signInButton}
+        {oneDrive ? t.oneDriveSignInButton : t.signInButton}
       </Button>
       {busy === 'signIn' && (
         <p role="status" className={`${styles.hint} text-small`}>
@@ -68,8 +70,8 @@ export function SetupScreen({ status, onStatus }: SetupScreenProps) {
     case 'notConfigured':
       body = (
         <>
-          <h1 className="text-title">{t.notConfiguredTitle}</h1>
-          <p>{t.notConfiguredBody}</p>
+          <h1 className="text-title">{oneDrive ? t.oneDriveNotConfiguredTitle : t.notConfiguredTitle}</h1>
+          <p>{oneDrive ? t.oneDriveNotConfiguredBody : t.notConfiguredBody}</p>
         </>
       );
       break;
@@ -85,8 +87,8 @@ export function SetupScreen({ status, onStatus }: SetupScreenProps) {
     case 'signInAgain':
       body = (
         <>
-          <h1 className="text-title">{t.signInAgainTitle}</h1>
-          <p>{status.message ?? t.signInAgainBody}</p>
+          <h1 className="text-title">{oneDrive ? t.oneDriveSignInAgainTitle : t.signInAgainTitle}</h1>
+          <p>{status.message ?? (oneDrive ? t.oneDriveSignInAgainBody : t.signInAgainBody)}</p>
           {status.email && <p className="text-small">{t.signedInAs(status.email)}</p>}
           {signInBlock}
         </>
@@ -97,13 +99,13 @@ export function SetupScreen({ status, onStatus }: SetupScreenProps) {
         <>
           <h1 className="text-title">{t.noAccessTitle}</h1>
           <p>{status.message}</p>
-          <p className="text-small">{t.noAccessHelp}</p>
+          <p className="text-small">{oneDrive ? t.oneDriveNoAccessHelp : t.noAccessHelp}</p>
           <div className={styles.row}>
             <Button disabled={busy !== null} onClick={() => void run('retry', () => api.retry())}>
               {t.tryAgain}
             </Button>
             <Button variant="secondary" onClick={() => void signOut()}>
-              {t.otherAccount}
+              {oneDrive ? t.oneDriveOtherAccount : t.otherAccount}
             </Button>
           </div>
         </>
@@ -118,7 +120,7 @@ export function SetupScreen({ status, onStatus }: SetupScreenProps) {
             <p className="text-small">
               {t.signedInAs(status.email)}{' '}
               <button type="button" className={styles.link} onClick={() => void signOut()}>
-                {t.otherAccount}
+                {oneDrive ? t.oneDriveOtherAccount : t.otherAccount}
               </button>
             </p>
           )}

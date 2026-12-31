@@ -11,6 +11,7 @@ import { strings } from '../../strings';
 import { AddComputerDialog } from './AddComputerDialog';
 import { AiCard } from './AiCard';
 import { FoldersDialog } from './FoldersDialog';
+import { StorageProviderDialog, type StorageProvider } from './StorageProviderDialog';
 import styles from './FilesSyncScreen.module.css';
 
 const t = strings.files;
@@ -45,6 +46,7 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [choosingFolders, setChoosingFolders] = useState(false);
+  const [providerDialog, setProviderDialog] = useState<StorageProvider | null>(null);
 
   const load = useCallback(async () => {
     const res = await window.api.files.overview();
@@ -93,7 +95,17 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
   }
 
   async function connectGoogle() {
-    await window.api.connection.useGoogle();
+    const res = await window.api.connection.useGoogleSheet();
+    if (!res.ok) setError(res.message || t.loadFailed);
+  }
+
+  async function chooseProvider(provider: 'googleSheet' | StorageProvider) {
+    if (data?.kind === provider) return;
+    if (provider === 'googleSheet') {
+      await connectGoogle();
+      return;
+    }
+    setProviderDialog(provider);
   }
 
   const columns: Column<ComputerInfo>[] = [
@@ -162,6 +174,8 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
 
   const total = data?.computers.reduce((n, c) => n + c.fileCount, 0) ?? 0;
   const google = data?.kind === 'googleSheet';
+  const drive = data?.kind === 'googleDrive';
+  const oneDrive = data?.kind === 'oneDrive';
 
   return (
     <>
@@ -198,45 +212,61 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
                 )}
               </div>
               <div className={styles.choices} role="radiogroup" aria-label={t.group}>
-                <div
+                <button
+                  type="button"
                   role="radio"
                   aria-checked={google}
+                  aria-disabled={!isAdmin || undefined}
                   tabIndex={google ? 0 : -1}
                   className={`${styles.choice} ${google ? styles.chosen : ''}`}
+                  disabled={!isAdmin}
+                  onClick={() => void chooseProvider('googleSheet')}
                 >
                   <span className={styles.dot} aria-hidden="true" />
                   <span>
                     <span className="text-body-strong">{t.sheet}</span>
                     <span className={`${styles.help} text-small`}>{t.sheetHelp}</span>
                   </span>
-                </div>
-                <div
+                  {!google && data.kind !== 'memory' && (
+                    <span className={`${styles.badge} text-small-strong`}>{t.setupProvider}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
                   role="radio"
-                  aria-checked={false}
-                  aria-disabled="true"
-                  className={`${styles.choice} ${styles.soon}`}
+                  aria-checked={drive}
+                  aria-disabled={!isAdmin || undefined}
+                  tabIndex={drive ? 0 : -1}
+                  className={`${styles.choice} ${drive ? styles.chosen : ''}`}
+                  disabled={!isAdmin}
+                  onClick={() => void chooseProvider('googleDrive')}
                 >
                   <span className={styles.dot} aria-hidden="true" />
                   <span>
                     <span className="text-body-strong">{t.drive}</span>
                     <span className={`${styles.help} text-small`}>{t.driveHelp}</span>
-                    <span className={`${styles.badge} text-small-strong`}>{t.comingSoon}</span>
                   </span>
-                </div>
-                <div
+                  {!drive && <span className={`${styles.badge} text-small-strong`}>{t.setupProvider}</span>}
+                </button>
+                <button
+                  type="button"
                   role="radio"
-                  aria-checked={false}
-                  aria-disabled="true"
-                  className={`${styles.choice} ${styles.soon}`}
+                  aria-checked={oneDrive}
+                  aria-disabled={!isAdmin || undefined}
+                  tabIndex={oneDrive ? 0 : -1}
+                  className={`${styles.choice} ${oneDrive ? styles.chosen : ''}`}
+                  disabled={!isAdmin}
+                  onClick={() => void chooseProvider('oneDrive')}
                 >
                   <span className={styles.dot} aria-hidden="true" />
                   <span>
                     <span className="text-body-strong">{t.oneDrive}</span>
                     <span className={`${styles.help} text-small`}>{t.oneDriveHelp}</span>
-                    <span className={`${styles.badge} text-small-strong`}>{t.comingSoon}</span>
                   </span>
-                </div>
+                  {!oneDrive && <span className={`${styles.badge} text-small-strong`}>{t.setupProvider}</span>}
+                </button>
               </div>
+              {!isAdmin && <p className={`${styles.note} text-small`}>{t.adminOnly}</p>}
               {google && data.email && (
                 <p className={`${styles.note} text-small`}>{t.connectedAs(data.email)}</p>
               )}
@@ -290,7 +320,16 @@ export function FilesSyncScreen({ isAdmin, now = () => new Date() }: Props) {
           onChanged={() => void load()}
         />
       )}
-      <AddComputerDialog open={adding} sheetUrl={data?.sheetUrl ?? null} onClose={() => setAdding(false)} />
+      <StorageProviderDialog
+        provider={providerDialog}
+        onClose={() => setProviderDialog(null)}
+      />
+      <AddComputerDialog
+        open={adding}
+        provider={data?.kind ?? 'memory'}
+        sharedUrl={data?.sharedUrl ?? null}
+        onClose={() => setAdding(false)}
+      />
     </>
   );
 }

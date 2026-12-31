@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import type { Api, IpcResult } from '../../src/shared/ipc';
+import type { Api, IpcResult, SetupStatus } from '../../src/shared/ipc';
 import { addNoteSchema, updateNoteSchema } from '../../src/main/services/CallNotesService';
 import { addFieldSchema } from '../../src/main/services/FormsService';
 import {
@@ -48,6 +48,14 @@ async function wrap<T>(fn: () => T | Promise<T>): Promise<IpcResult<T>> {
 export function installFakeApi(rig: Rig) {
   const opened: string[] = [];
   const whatsApp: string[] = [];
+  const providerCalls: string[] = [];
+  const setupStatus: SetupStatus = {
+    stage: 'ready',
+    email: 'admin@example.com',
+    sheetUrl: null,
+    message: null,
+    demoAvailable: true,
+  };
   /** Where the file pickers "save" and "open". Tests set these. */
   const files: {
     folder?: string;
@@ -173,6 +181,12 @@ export function installFakeApi(rig: Rig) {
         ),
     },
     connection: {
+      signIn: async () => wrap(() => setupStatus),
+      cancelSignIn: async () => wrap(() => null),
+      signOut: async () => wrap(() => setupStatus),
+      signInOneDrive: async () => wrap(() => setupStatus),
+      cancelOneDriveSignIn: async () => wrap(() => null),
+      signOutOneDrive: async () => wrap(() => setupStatus),
       status: () =>
         wrap(() => ({
           stage: 'demo' as const,
@@ -181,6 +195,11 @@ export function installFakeApi(rig: Rig) {
           message: null,
           demoAvailable: true,
         })),
+      useGoogleDrive: async (x: { folderLink?: string }) =>
+        (providerCalls.push(`googleDrive:${x.folderLink ?? ''}`), wrap(() => setupStatus)),
+      useOneDrive: async (x: { workbookLink?: string }) =>
+        (providerCalls.push(`oneDrive:${x.workbookLink ?? ''}`), wrap(() => setupStatus)),
+      useGoogleSheet: async () => (providerCalls.push('googleSheet'), wrap(() => setupStatus)),
       onChanged: () => () => {},
     },
     files: {
@@ -223,5 +242,5 @@ export function installFakeApi(rig: Rig) {
     },
   };
   (window as unknown as { api: unknown }).api = api as unknown as Api;
-  return { api, openedMaps: opened, whatsApp, files };
+  return { api, openedMaps: opened, whatsApp, files, providerCalls };
 }

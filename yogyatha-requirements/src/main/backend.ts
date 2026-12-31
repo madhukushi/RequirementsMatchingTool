@@ -42,21 +42,26 @@ export class NoAccessError extends Error {
   }
 }
 
-export interface GoogleMode {
+export interface SharedStorageMode {
   adapter: StorageAdapter;
-  /** The signed-in Google account. The Users tab decides the role. */
+  /** The signed-in provider account. The Users table decides the role. */
   email: string;
-  /** Name of the local database file. One per shared Sheet, so a copy of one Sheet never mixes with another. */
+  /** Name of the local database file. A separate cache is kept for every shared store. */
   dbName: string;
   appVersion: string;
 }
+
+/** Kept as an alias for existing tests and callers while storage providers are generalized. */
+export type GoogleMode = SharedStorageMode;
 
 interface Options {
   dataDir: string;
   onSyncStatus: (status: SyncStatus) => void;
   /** Demo mode starts as this sample user. */
   demoUserId?: string;
-  /** Use the shared Google Sheet instead of the sample data. */
+  /** Use an existing shared store instead of sample data. */
+  shared?: SharedStorageMode;
+  /** Backward-compatible alias for callers that still name this mode after its first provider. */
   google?: GoogleMode;
   /** Makes photo thumbnails. The app passes the Electron one. Tests can leave it out. */
   images?: ImageTools;
@@ -91,14 +96,15 @@ async function openIndexing(
 
 /**
  * Builds the local cache, the shared-database adapter, the sync engine and the services.
- * In demo mode (no Sheet chosen yet): the "shared database" is an in-memory
+ * In demo mode (no shared store chosen yet): the "shared database" is an in-memory
  * adapter that is saved to a file next to the local cache, so restarts behave like a real shared store.
  */
 export async function createBackend(options: Options): Promise<Backend> {
-  if (options.google) return createGoogleBackend(options, options.google);
+  const sharedMode = options.shared ?? options.google;
+  if (sharedMode) return createSharedBackend(options, sharedMode);
   const { dataDir, onSyncStatus, demoUserId = 'u-priya' } = options;
   if (!__DEMO_MODE__) {
-    throw new Error('Sign in and choose the shared Sheet first.');
+    throw new Error('Sign in and choose the shared database first.');
   }
 
   const cache = LocalCache.open(join(dataDir, 'yogyatha.db'));
@@ -135,10 +141,10 @@ export async function createBackend(options: Options): Promise<Backend> {
 
   const photoStore = new PhotoStore(join(dataDir, 'photos'));
   const attachments = new AttachmentStore(join(dataDir, 'files'));
-  const shared = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
+  const syncHooks = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
   const engine = new SyncEngine(cache, adapter, {
     onStatus: onSyncStatus,
-    ...shared.engine,
+    ...syncHooks.engine,
   });
   await engine.syncNow();
   engine.start();
@@ -160,7 +166,7 @@ export async function createBackend(options: Options): Promise<Backend> {
     photos: {
       store: photoStore,
       images: options.images ?? plainImageTools,
-      failures: shared.failures,
+      failures: syncHooks.failures,
     },
     attachments,
   };
@@ -193,12 +199,12 @@ const userForEmail = (cache: LocalCache, email: string) =>
   cache.list('users').find((u) => u.active && !u.deletedAt && u.email.toLowerCase() === email.toLowerCase());
 
 /**
- * The real thing: the local cache fills from the shared Google Sheet and every edit is sent back to it.
+ * The local cache fills from the selected shared store and every edit is sent back to it.
  * The role comes from the Users tab by email (docs/07 decision 2). A person who is not on it gets no access.
  */
-async function createGoogleBackend(
+async function createSharedBackend(
   options: Options,
-  { adapter, email, dbName, appVersion }: GoogleMode,
+  { adapter, email, dbName, appVersion }: SharedStorageMode,
 ): Promise<Backend> {
   const { dataDir, onSyncStatus, images } = options;
   const cache = LocalCache.open(join(dataDir, dbName));
@@ -217,9 +223,9 @@ async function createGoogleBackend(
   // Each shared Sheet keeps its own photo folder on this PC, next to its own local database.
   const photoStore = new PhotoStore(join(dataDir, `photos-${dbName.replace(/\.db$/, '')}`));
   const attachments = new AttachmentStore(join(dataDir, `files-${dbName.replace(/\.db$/, '')}`));
-  const shared = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
+  const syncHooks = fileSyncHooks({ cache, adapter, photos: photoStore, attachments });
   const engine = new SyncEngine(cache, adapter, {
-    ...shared.engine,
+    ...syncHooks.engine,
     onStatus: (status) => {
       onSyncStatus(status);
       // Tell the shared database this computer is alive. A failure here must never disturb the person.
@@ -259,7 +265,7 @@ async function createGoogleBackend(
     indexStore: indexing.store,
     // The address can be changed for tests. The provider refuses any that is not this computer.
     ai: new OllamaProvider(process.env['YOGYATHA_AI_URL']),
-    photos: { store: photoStore, images: images ?? plainImageTools, failures: shared.failures },
+    photos: { store: photoStore, images: images ?? plainImageTools, failures: syncHooks.failures },
     attachments,
   };
   const services = createServices(ctx);

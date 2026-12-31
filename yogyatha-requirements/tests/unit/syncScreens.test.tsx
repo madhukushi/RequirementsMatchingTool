@@ -19,7 +19,7 @@ describe('Files and sync (screen 6)', () => {
     return { rig, ...fake, view };
   }
 
-  it('shows the header, the three places records can be saved, and Google Sheet as the chosen one only when connected', async () => {
+  it('shows the three storage providers and only marks the connected provider as selected', async () => {
     await open();
     expect(await screen.findByRole('heading', { level: 1, name: 'Files and sync' })).toBeInTheDocument();
     expect(
@@ -32,8 +32,9 @@ describe('Files and sync (screen 6)', () => {
       expect.stringContaining('Google Drive'),
       expect.stringContaining('OneDrive'),
     ]);
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getAllByText('Set up')).toHaveLength(2);
     expect(radios[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
     // Demo data is not a Google Sheet, so nothing claims to be one.
     expect(radios[0]).toHaveAttribute('aria-checked', 'false');
   });
@@ -71,6 +72,20 @@ describe('Files and sync (screen 6)', () => {
     await waitFor(() => expect(rig.adapter.calls).toBeGreaterThan(before));
     expect(await screen.findByText(/sample data that is not shared/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect to Google' })).toBeInTheDocument();
+  });
+
+  it('opens setup for Google Drive and connects to the optional folder link', async () => {
+    const { providerCalls } = await open('u-admin');
+    fireEvent.click(await screen.findByRole('radio', { name: /^Google Drive/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Use Google Drive' });
+    expect(within(dialog).getByText(/Existing records are not copied/)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Google Drive folder link (optional)' }), {
+      target: { value: 'https://drive.google.com/drive/folders/folder-id' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }));
+    await waitFor(() =>
+      expect(providerCalls).toEqual(['googleDrive:https://drive.google.com/drive/folders/folder-id']),
+    );
   });
 
   it('staff do not get the Connect to Google button', async () => {

@@ -4,7 +4,7 @@
 
 Yogyatha is a Chennai real estate business. It deals with **buyers**, **sellers** and **builders** of land, apartments and villas. Staff currently keep requirements in many Excel sheets, PowerPoint files, Word files, PDFs and Markdown notes. This app puts them in one place.
 
-The app is a **Windows desktop application** with a **shared database** that every installed copy uses. The shared database is a Google Sheet first, and can be Google Drive or OneDrive later.
+The app is a **Windows desktop application** with a **shared database** that every installed copy uses. Supported stores are Google Sheets, Google Drive and OneDrive.
 
 ## 2. Users
 
@@ -77,7 +77,7 @@ A chat page and an AI search bar on every screen (`Ctrl+K`). The user asks in pl
 
 ### 5.7 Files and sync
 
-- **Shared database**: choose Google Sheet, Google Drive or OneDrive.
+- **Shared database**: an admin chooses Google Sheets, a Google Drive folder, or a shared OneDrive Excel workbook. Each connection is independent; changing providers does not copy or migrate existing records.
 - **Computers with this app**: table with computer name, folders AI can read, file types, number of files, status (On, synced time or Off since) and Change folders. Add a computer button.
 - Message: "AI reads only the folders chosen here. It never changes the files." Sync now button.
 

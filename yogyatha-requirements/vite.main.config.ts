@@ -13,6 +13,12 @@ export default defineConfig({
     __GOOGLE_CLIENT_SECRET__: JSON.stringify(
       process.env.YOGYATHA_GOOGLE_CLIENT_SECRET ?? env['YOGYATHA_GOOGLE_CLIENT_SECRET'] ?? '',
     ),
+    __MICROSOFT_CLIENT_ID__: JSON.stringify(
+      process.env.YOGYATHA_MICROSOFT_CLIENT_ID ?? env['YOGYATHA_MICROSOFT_CLIENT_ID'] ?? '',
+    ),
+    __MICROSOFT_TENANT__: JSON.stringify(
+      process.env.YOGYATHA_MICROSOFT_TENANT ?? env['YOGYATHA_MICROSOFT_TENANT'] ?? 'common',
+    ),
   },
   build: {
     outDir: resolve(__dirname, 'dist/main'),

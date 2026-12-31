@@ -1,5 +1,5 @@
 // Builds a Windows installer. `practice` has sample data and needs nothing. `release` is the real app for staff: it
-// signs in to Google and holds no sample data, and it refuses to build until .env has the Google client details.
+// has no sample data and requires Google and Microsoft desktop sign-in settings.
 import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +15,15 @@ const release = kind === 'release';
 
 if (release) {
   const env = loadEnv('production', process.cwd(), 'YOGYATHA_');
-  const missing = ['YOGYATHA_GOOGLE_CLIENT_ID', 'YOGYATHA_GOOGLE_CLIENT_SECRET'].filter(
-    (k) => !(process.env[k] || env[k]),
-  );
+  const missing = [
+    'YOGYATHA_GOOGLE_CLIENT_ID',
+    'YOGYATHA_GOOGLE_CLIENT_SECRET',
+    'YOGYATHA_MICROSOFT_CLIENT_ID',
+  ].filter((k) => !(process.env[k] || env[k]));
   if (missing.length) {
     console.error(
-      `The real installer was not built: ${missing.join(' and ')} missing in .env.\n` +
-        'Without them staff could not sign in. See .env.example.',
+      `The real installer was not built: ${missing.join(', ')} missing in .env.\n` +
+        'These app registration settings are needed for Google and OneDrive sign-in. See .env.example.',
     );
     process.exit(1);
   }

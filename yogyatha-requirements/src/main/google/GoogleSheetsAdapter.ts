@@ -69,6 +69,10 @@ export class GoogleSheetsAdapter implements StorageAdapter {
     return `https://docs.google.com/spreadsheets/d/${this.o.spreadsheetId}`;
   }
 
+  get sharedUrl(): string {
+    return this.spreadsheetUrl;
+  }
+
   private get base(): string {
     return `${this.o.endpoints.sheets}/${this.o.spreadsheetId}`;
   }
